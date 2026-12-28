@@ -57,7 +57,7 @@ async function init(){
   if(!loaded){host.innerHTML='<div style="position:absolute;inset:0;display:grid;place-items:center;color:#a8c0d2;text-align:center;padding:24px"><div><b>3D globe could not load</b><br><small>Refresh the page or check the connection. City search and saved places are still available below.</small></div></div>';return}
   try{
     host.innerHTML='';
-    globe=new window.Globe(host,{animateIn:false})
+    globe=window.Globe()(host)
       .width(Math.max(280,host.clientWidth))
       .height(Math.max(400,host.clientHeight))
       .backgroundColor('rgba(0,0,0,0)')
