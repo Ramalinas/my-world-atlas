@@ -1,0 +1,9 @@
+{
+  "name": "my-world-atlas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check src/main.js && node --check src/globe.js && node --check src/storage.js && node --check src/search.js && node --check src/ui.js",
+    "test": "node --test"
+  }
+}
