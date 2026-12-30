@@ -43,3 +43,10 @@ test("saves normalized state under current key",()=>{
   assert.equal(JSON.parse(globalThis.localStorage.getItem("my-world-atlas:v1")).visited[0].name,"Prague");
   assert.deepEqual(state.visitedCountries,["Czechia"]);
 });
+
+test("imports a legacy v2 JSON backup and retains country names",async()=>{
+  const legacy={visited:["Czechia"],cities:[{id:"old-city",name:"Ostrava",lat:49.82,lon:18.26}],wishlist:[]};
+  const state=await importState({text:async()=>JSON.stringify(legacy)});
+  assert.deepEqual(state.visitedCountries,["Czechia"]);
+  assert.equal(state.visited[0].name,"Ostrava");
+});
