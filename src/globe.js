@@ -16,7 +16,7 @@ export function createGlobe(host,onCountryClick){
  .polygonCapColor(f=>f.properties?.visited?"rgba(40,255,190,.30)":"rgba(5,12,25,.025)")
  .polygonSideColor(f=>f.properties?.visited?"rgba(30,255,190,.20)":"rgba(20,35,60,.02)")
  .polygonStrokeColor(f=>f.properties?.visited?"#55ffd2":"rgba(110,150,190,.32)")
- .polygonAltitude(f=>f.properties?.visited?.018:.0015)
+ .polygonAltitude(f=>f.properties?.visited ? 0.018 : 0.0015)
  .onPolygonClick(f=>onCountryClick(countryName(f)));
  const controls=globe.controls();controls.autoRotate=!mobile;controls.autoRotateSpeed=.35;controls.enableDamping=!mobile;controls.dampingFactor=.06;controls.enableZoom=true;controls.rotateSpeed=.65;
  const resize=()=>globe.width(host.clientWidth).height(host.clientHeight),observer=new ResizeObserver(resize);observer.observe(host);
