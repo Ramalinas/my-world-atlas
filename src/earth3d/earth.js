@@ -7,7 +7,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.8));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.15;
+renderer.toneMappingExposure=1.08;
 host.appendChild(renderer.domElement);
 
 const scene=new THREE.Scene();
@@ -15,8 +15,9 @@ scene.background=new THREE.Color(0x02050d);
 const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);
 camera.position.set(0,0,4.2);
 const root=new THREE.Group();scene.add(root);
-scene.add(new THREE.AmbientLight(0x243b59,.42));
-const sun=new THREE.DirectionalLight(0xffedcf,3.2);
+scene.add(new THREE.HemisphereLight(0x9bbfe0,0x101725,.28));
+scene.add(new THREE.AmbientLight(0x243b59,.22));
+const sun=new THREE.DirectionalLight(0xfff3df,2.55);
 sun.position.set(-4,2.4,5);scene.add(sun);
 const R=1,segments=isMobile?112:192;
 const geometry=new THREE.SphereGeometry(R,segments,Math.floor(segments*.72));
@@ -53,7 +54,7 @@ function loadSatelliteBase(){
  bump.onerror=()=>{status.textContent="SATELLITE SURFACE · PROCEDURAL RELIEF FALLBACK";};
  bump.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_bump_roughness_clouds_4096.jpg";
  const normal=new Image();normal.crossOrigin="anonymous";normal.decoding="async";
- normal.onload=()=>{const texture=makeImageTexture(normal,THREE.NoColorSpace);earthMaterial.normalMap=texture;earthMaterial.normalScale.set(.48,.48);earthMaterial.needsUpdate=true;status.textContent="SATELLITE EARTH · NORMAL RELIEF READY";};
+ normal.onload=()=>{const texture=makeImageTexture(normal,THREE.NoColorSpace);earthMaterial.normalMap=texture;earthMaterial.normalScale.set(.32,.32);earthMaterial.needsUpdate=true;status.textContent="SATELLITE EARTH · NORMAL RELIEF READY";};
  normal.onerror=()=>{status.textContent="SATELLITE EARTH · BUMP RELIEF FALLBACK";};
  normal.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_normal_2048.jpg";
  const specular=new Image();specular.crossOrigin="anonymous";specular.decoding="async";
@@ -66,7 +67,7 @@ const bumpCtx=bumpCanvas.getContext("2d",{willReadFrequently:true});
 const bumpTexture=new THREE.CanvasTexture(bumpCanvas);
 bumpTexture.colorSpace=THREE.NoColorSpace;
 mapTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-const earthMaterial=new THREE.MeshPhongMaterial({map:mapTexture,bumpMap:bumpTexture,bumpScale:.018,specular:0x263e58,shininess:28});
+const earthMaterial=new THREE.MeshPhongMaterial({map:mapTexture,bumpMap:bumpTexture,bumpScale:.012,specular:0x344c60,shininess:34});
 const earth=new THREE.Mesh(geometry,earthMaterial);root.add(earth);
 
 // Narrow warm twilight band at the day/night boundary, following the live sun vector.
@@ -127,7 +128,7 @@ cloudImage.onload=()=>{
  satelliteClouds.wrapS=THREE.RepeatWrapping;satelliteClouds.wrapT=THREE.ClampToEdgeWrapping;
  satelliteClouds.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  satelliteClouds.needsUpdate=true;
- const previous=cloudMaterial.map;cloudMaterial.map=satelliteClouds;cloudMaterial.opacity=.30;cloudMaterial.needsUpdate=true;
+ const previous=cloudMaterial.map;cloudMaterial.map=satelliteClouds;cloudMaterial.opacity=.26;cloudMaterial.needsUpdate=true;
  if(previous&&previous!==satelliteClouds)previous.dispose();
  status.textContent="SATELLITE EARTH · CLOUD SYSTEM ONLINE";
 };
