@@ -16,3 +16,13 @@ jobs:
         run: node --input-type=module --check < src/earth3d/earth.js
       - name: Check prototype entry point
         run: grep -q 'src/earth3d/earth.js' earth-lab.html
+      - name: Guard mobile performance and app storage integration
+        run: |
+          grep -q 'powerPreference:"low-power"' src/earth3d/earth.js
+          grep -q 'isMobile?1.25:1.8' src/earth3d/earth.js
+          grep -q 'my-world-atlas:v1' src/earth3d/earth.js
+          grep -q 'visibilitychange' src/earth3d/earth.js
+          ! grep -qi 'globe.gl' src/earth3d/earth.js
+      - name: Check isolated prototype is not wired into the main app
+        run: |
+          ! grep -q 'earth-lab.html' index.html
