@@ -22,6 +22,8 @@ jobs:
           grep -q 'isMobile?1.25:1.8' src/earth3d/earth.js
           grep -q 'my-world-atlas:v1' src/earth3d/earth.js
           grep -q 'earth_bump_roughness_clouds_4096.jpg' src/earth3d/earth.js
+          grep -q 'earth_clouds_1024.png' src/earth3d/earth.js
+          grep -q 'SATELLITE EARTH · PROCEDURAL CLOUD FALLBACK' src/earth3d/earth.js
           grep -q 'baseBumpImage' src/earth3d/earth.js
           grep -q 'visibilitychange' src/earth3d/earth.js
           grep -q 'event.key!=="my-world-atlas:v1"' src/earth3d/earth.js
