@@ -127,7 +127,12 @@ let cloudTexture=makeCloudTexture();
  });
  const cloudShadowLayer=new THREE.Mesh(new THREE.SphereGeometry(1.002,segments,Math.floor(segments*.72)),cloudShadowMaterial);
  cloudShadowLayer.renderOrder=1;root.add(cloudShadowLayer);
-const cloudMaterial=new THREE.MeshPhongMaterial({map:cloudTexture,color:0xe8f1fa,transparent:true,opacity:.30,depthWrite:false,blending:THREE.NormalBlending,side:THREE.FrontSide});
+const cloudMaterial=new THREE.ShaderMaterial({
+ uniforms:{cloudMap:{value:cloudTexture},sunDirection:{value:new THREE.Vector3()},cloudOpacity:{value:.30}},
+ vertexShader:`varying vec2 vUv;varying vec3 vWorldNormal;varying vec3 vWorldPosition;void main(){vUv=uv;vec4 world=modelMatrix*vec4(position,1.0);vWorldPosition=world.xyz;vWorldNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*world;}`,
+ fragmentShader:`uniform sampler2D cloudMap;uniform vec3 sunDirection;uniform float cloudOpacity;varying vec2 vUv;varying vec3 vWorldNormal;varying vec3 vWorldPosition;void main(){vec3 tex=texture2D(cloudMap,vUv).rgb;float signal=max(max(tex.r,tex.g),tex.b);float density=smoothstep(0.20,0.72,signal);if(density<0.025)discard;vec3 n=normalize(vWorldNormal);vec3 viewDir=normalize(cameraPosition-vWorldPosition);float sunDot=dot(n,normalize(sunDirection));float day=smoothstep(-0.22,0.24,sunDot);float direct=smoothstep(-0.12,0.72,sunDot);float silverLining=pow(max(dot(normalize(n+normalize(sunDirection)),viewDir),0.0),5.0)*direct;float shade=mix(0.20,1.0,direct);vec3 cloudColor=vec3(0.48,0.57,0.68)*shade+vec3(0.34,0.39,0.44)*silverLining;float alpha=density*cloudOpacity*(0.30+0.70*day);gl_FragColor=vec4(cloudColor,alpha);}`,
+ transparent:true,depthWrite:false,blending:THREE.NormalBlending,side:THREE.FrontSide
+});
 const cloudLayer=new THREE.Mesh(new THREE.SphereGeometry(1.014,segments,Math.floor(segments*.72)),cloudMaterial);
 cloudLayer.rotation.x=.025;cloudLayer.renderOrder=2;
 root.add(cloudLayer);
@@ -140,7 +145,7 @@ cloudImage.onload=()=>{
  satelliteClouds.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  satelliteClouds.needsUpdate=true;
  cloudShadowMaterial.uniforms.cloudMap.value=satelliteClouds;cloudShadowMaterial.needsUpdate=true;
-  const previous=cloudMaterial.map;cloudMaterial.map=satelliteClouds;cloudMaterial.opacity=.30;cloudMaterial.needsUpdate=true;
+  const previous=cloudMaterial.uniforms.cloudMap.value;cloudMaterial.uniforms.cloudMap.value=satelliteClouds;cloudMaterial.needsUpdate=true;
  if(previous&&previous!==satelliteClouds)previous.dispose();
  status.textContent="SATELLITE EARTH · CLOUD SYSTEM ONLINE";
 };
@@ -327,6 +332,7 @@ function animate(time){
  twilightMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
   atmosphereMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
  cloudShadowMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
+  cloudMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
   cloudLayer.rotation.y+=dt*.008;
  if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}
  if(++frame%2===0){const pulse=1+Math.sin(time*.002)*.07;for(const child of cityLayer.children){if(child.isSprite)child.scale.setScalar((child.userData.baseScale||.14)*pulse);}renderer.render(scene,camera);}
