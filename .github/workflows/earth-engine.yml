@@ -22,6 +22,10 @@ jobs:
           grep -q 'isMobile?1.25:1.8' src/earth3d/earth.js
           grep -q 'my-world-atlas:v1' src/earth3d/earth.js
           grep -q 'earth_day_4096.jpg' src/earth3d/earth.js
+          grep -q 'HemisphereLight' src/earth3d/earth.js
+          grep -q 'toneMappingExposure=1.08' src/earth3d/earth.js
+          grep -q 'normalScale.set(.32,.32)' src/earth3d/earth.js
+          grep -q 'bumpScale:.012' src/earth3d/earth.js
           grep -q 'earth_bump_roughness_clouds_4096.jpg' src/earth3d/earth.js
           grep -q 'earth_clouds_1024.png' src/earth3d/earth.js
           grep -q 'earth_lights_2048.png' src/earth3d/earth.js
