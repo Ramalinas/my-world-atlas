@@ -81,10 +81,12 @@ const twilightLayer=new THREE.Mesh(new THREE.SphereGeometry(1.002,segments,Math.
 root.add(twilightLayer);
 
 const atmosphereMaterial=new THREE.ShaderMaterial({
- vertexShader:`varying vec3 vNormal;varying vec3 vView;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vNormal=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
- fragmentShader:`varying vec3 vNormal;varying vec3 vView;void main(){float facing=max(dot(normalize(vNormal),normalize(vView)),0.0);float rim=pow(1.0-facing,4.2);float alpha=smoothstep(0.02,0.92,rim)*0.16;gl_FragColor=vec4(0.20,0.48,0.82,alpha);}`,
+ uniforms:{sunDirection:{value:sun.position.clone().normalize()}},
+ vertexShader:`varying vec3 vWorldNormal;varying vec3 vWorldPosition;void main(){vec4 world=modelMatrix*vec4(position,1.0);vWorldPosition=world.xyz;vWorldNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*world;}`,
+ fragmentShader:`uniform vec3 sunDirection;varying vec3 vWorldNormal;varying vec3 vWorldPosition;void main(){vec3 n=normalize(vWorldNormal);vec3 viewDir=normalize(cameraPosition-vWorldPosition);float facing=max(dot(n,viewDir),0.0);float rim=pow(1.0-facing,3.8);float day=smoothstep(-0.32,0.72,dot(n,normalize(sunDirection)));float forwardScatter=pow(max(dot(viewDir,normalize(sunDirection)),0.0),2.0);float alpha=smoothstep(0.015,0.95,rim)*(0.035+day*0.10+forwardScatter*0.07);if(alpha<0.003)discard;vec3 blue=mix(vec3(0.12,0.30,0.58),vec3(0.30,0.62,0.95),day);gl_FragColor=vec4(blue,alpha);}`,
  blending:THREE.AdditiveBlending,side:THREE.BackSide,transparent:true,depthWrite:false
 });
+
 root.add(new THREE.Mesh(new THREE.SphereGeometry(1.018,segments,Math.floor(segments*.72)),atmosphereMaterial));
 
 /* Lightweight procedural cloud veil: soft translucent clusters, no external image. */
@@ -313,7 +315,8 @@ function animate(time){
  nightMaterial.uniforms.sunDirection.value.copy(sun.position).normalize().applyQuaternion(inverse);
  nightLightsMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
  twilightMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
- cloudLayer.rotation.y+=dt*.004;
+  atmosphereMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
+ cloudLayer.rotation.y+=dt*.006;
  if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}
  if(++frame%2===0){const pulse=1+Math.sin(time*.002)*.07;for(const child of cityLayer.children){if(child.isSprite)child.scale.setScalar((child.userData.baseScale||.14)*pulse);}renderer.render(scene,camera);}
 }
