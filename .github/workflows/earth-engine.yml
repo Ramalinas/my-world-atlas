@@ -32,7 +32,7 @@ jobs:
           grep -q 'earth_normal_2048.jpg' src/earth3d/earth.js
           grep -q 'earth_specular_2048.jpg' src/earth3d/earth.js
           grep -q 'forwardScatter' src/earth3d/earth.js
-          grep -q 'cloudMaterial.opacity=.30' src/earth3d/earth.js
+          grep -q 'cloudOpacity:{value:.30}' src/earth3d/earth.js
           grep -q 'opacity:.18});' src/earth3d/earth.js
           grep -q 'rgba(85,160,135,.035)' src/earth3d/earth.js
           grep -q 'earthMaterial.specularMap' src/earth3d/earth.js
@@ -50,6 +50,8 @@ jobs:
           grep -q 'cloudShadowMaterial' src/earth3d/earth.js
           grep -q 'cloudShadowLayer' src/earth3d/earth.js
           grep -q 'cloudShadowMaterial.uniforms.sunDirection' src/earth3d/earth.js
+          grep -q 'silverLining' src/earth3d/earth.js
+          grep -q 'cloudMaterial.uniforms.sunDirection' src/earth3d/earth.js
           grep -q 'nightLightsMaterial' src/earth3d/earth.js
           grep -q 'nightLightsLayer' src/earth3d/earth.js
           grep -q 'SATELLITE EARTH · PROCEDURAL CLOUD FALLBACK' src/earth3d/earth.js
