@@ -117,6 +117,7 @@ function makeGlowTexture(color){
 }
 const orangeGlow=makeGlowTexture("rgba(255,174,55,1)"),purpleGlow=makeGlowTexture("rgba(190,90,255,1)");
 function renderCities(){
+ for(const child of cityLayer.children){child.geometry?.dispose();if(child.material&&!Array.isArray(child.material))child.material.dispose();}
  cityLayer.clear();
  for(const city of cities){
   const wish=city.kind==="wishlist",color=wish?0xc66cff:0xffae37,p=surfacePoint(city.lng,city.lat,1.018);
@@ -148,9 +149,11 @@ function toggleCountry(feature){
 async function loadGeography(){
  status.textContent="LOADING VECTOR CONTINENTS…";
  const url="https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson";
- const response=await fetch(url);if(!response.ok)throw Error("Country geometry download failed");
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ let response;try{response=await fetch(url,{signal:controller.signal});}finally{clearTimeout(timeout);}
+ if(!response.ok)throw Error("Country geometry download failed ("+response.status+")");
  const data=await response.json();features=data.features||[];
- paintEarth();rebuildCountryLines();readSavedPlaces();renderCities();
+ readSavedPlaces();paintEarth();rebuildCountryLines();renderCities();
  status.textContent="VECTOR EARTH · "+features.length+" COUNTRIES · "+cities.length+" SAVED PLACES";
 }
 let pinchStart=0,pinchZoom=zoom;
@@ -167,8 +170,21 @@ function releasePointer(e){pointers.delete(e.pointerId);if(!pointers.size)draggi
 renderer.domElement.addEventListener("pointerup",e=>{if(!moved&&pointers.size===1){const f=hitCountry(e);if(f)toggleCountry(f);}releasePointer(e);});
 renderer.domElement.addEventListener("pointercancel",releasePointer);
 renderer.domElement.addEventListener("wheel",e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.003,2.1,7);camera.position.z=zoom;},{passive:true});
-let frame=0;function animate(){requestAnimationFrame(animate);const inverse=root.quaternion.clone().invert();nightMaterial.uniforms.sunDirection.value.copy(sun.position).normalize().applyQuaternion(inverse);cloudLayer.rotation.y+=.00008;if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}if(++frame%2===0)renderer.render(scene,camera);}
-requestAnimationFrame(animate);
+let frame=0,raf=0,lastTime=0;
+function animate(time){
+ raf=requestAnimationFrame(animate);
+ if(document.hidden)return;
+ const dt=Math.min(.05,(time-lastTime)/1000||0);lastTime=time;
+ const inverse=root.quaternion.clone().invert();
+ nightMaterial.uniforms.sunDirection.value.copy(sun.position).normalize().applyQuaternion(inverse);
+ cloudLayer.rotation.y+=dt*.004;
+ if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}
+ if(++frame%2===0)renderer.render(scene,camera);
+}
+function onVisibility(){if(document.hidden){cancelAnimationFrame(raf);}else{lastTime=0;raf=requestAnimationFrame(animate);}}
+document.addEventListener("visibilitychange",onVisibility);
+renderer.domElement.addEventListener("webglcontextlost",event=>{event.preventDefault();cancelAnimationFrame(raf);status.textContent="GRAPHICS PAUSED · RELOAD TO RESTORE";});
+raf=requestAnimationFrame(animate);
 document.querySelector("#reset").addEventListener("click",()=>{root.rotation.set(0,0,0);zoom=4.2;camera.position.z=zoom;vx=vy=0;});
 window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.8));});
 loadGeography().catch(error=>{console.error(error);status.textContent="GEOGRAPHY DATA UNAVAILABLE · "+error.message;});
