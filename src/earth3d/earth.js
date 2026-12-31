@@ -119,6 +119,14 @@ function makeCloudTexture(){
  texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.ClampToEdgeWrapping;return texture;
 }
 let cloudTexture=makeCloudTexture();
+ const cloudShadowMaterial=new THREE.ShaderMaterial({
+  uniforms:{cloudMap:{value:cloudTexture},sunDirection:{value:new THREE.Vector3()}},
+  vertexShader:`varying vec2 vUv;varying vec3 vWorldNormal;void main(){vUv=uv;vec4 world=modelMatrix*vec4(position,1.0);vWorldNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*world;}`,
+  fragmentShader:`uniform sampler2D cloudMap;uniform vec3 sunDirection;varying vec2 vUv;varying vec3 vWorldNormal;void main(){float cloud=texture2D(cloudMap,vUv).r;float day=smoothstep(-0.18,0.28,dot(normalize(vWorldNormal),normalize(sunDirection)));float density=smoothstep(0.20,0.72,cloud);float alpha=density*day*0.13;if(alpha<0.008)discard;gl_FragColor=vec4(0.018,0.035,0.055,alpha);}`,
+  transparent:true,depthWrite:false,side:THREE.FrontSide
+ });
+ const cloudShadowLayer=new THREE.Mesh(new THREE.SphereGeometry(1.002,segments,Math.floor(segments*.72)),cloudShadowMaterial);
+ cloudShadowLayer.renderOrder=1;root.add(cloudShadowLayer);
 const cloudMaterial=new THREE.MeshPhongMaterial({map:cloudTexture,color:0xe8f1fa,transparent:true,opacity:.30,depthWrite:false,blending:THREE.NormalBlending,side:THREE.FrontSide});
 const cloudLayer=new THREE.Mesh(new THREE.SphereGeometry(1.014,segments,Math.floor(segments*.72)),cloudMaterial);
 cloudLayer.rotation.x=.025;cloudLayer.renderOrder=2;
@@ -131,7 +139,8 @@ cloudImage.onload=()=>{
  satelliteClouds.wrapS=THREE.RepeatWrapping;satelliteClouds.wrapT=THREE.ClampToEdgeWrapping;
  satelliteClouds.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  satelliteClouds.needsUpdate=true;
- const previous=cloudMaterial.map;cloudMaterial.map=satelliteClouds;cloudMaterial.opacity=.30;cloudMaterial.needsUpdate=true;
+ cloudShadowMaterial.uniforms.cloudMap.value=satelliteClouds;cloudShadowMaterial.needsUpdate=true;
+  const previous=cloudMaterial.map;cloudMaterial.map=satelliteClouds;cloudMaterial.opacity=.30;cloudMaterial.needsUpdate=true;
  if(previous&&previous!==satelliteClouds)previous.dispose();
  status.textContent="SATELLITE EARTH · CLOUD SYSTEM ONLINE";
 };
@@ -317,7 +326,8 @@ function animate(time){
  nightLightsMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
  twilightMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
   atmosphereMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
- cloudLayer.rotation.y+=dt*.008;
+ cloudShadowMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
+  cloudLayer.rotation.y+=dt*.008;
  if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}
  if(++frame%2===0){const pulse=1+Math.sin(time*.002)*.07;for(const child of cityLayer.children){if(child.isSprite)child.scale.setScalar((child.userData.baseScale||.14)*pulse);}renderer.render(scene,camera);}
 }
