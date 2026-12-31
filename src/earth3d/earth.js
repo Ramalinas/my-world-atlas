@@ -81,10 +81,10 @@ root.add(twilightLayer);
 
 const atmosphereMaterial=new THREE.ShaderMaterial({
  vertexShader:`varying vec3 vNormal;varying vec3 vView;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vNormal=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
- fragmentShader:`varying vec3 vNormal;varying vec3 vView;void main(){float rim=pow(1.0-max(dot(normalize(vNormal),normalize(vView)),0.0),3.1);gl_FragColor=vec4(0.20,0.58,1.0,rim*.72);}`,
+ fragmentShader:`varying vec3 vNormal;varying vec3 vView;void main(){float facing=max(dot(normalize(vNormal),normalize(vView)),0.0);float rim=pow(1.0-facing,4.2);float alpha=smoothstep(0.02,0.92,rim)*0.24;gl_FragColor=vec4(0.20,0.48,0.82,alpha);}`,
  blending:THREE.AdditiveBlending,side:THREE.BackSide,transparent:true,depthWrite:false
 });
-root.add(new THREE.Mesh(new THREE.SphereGeometry(1.035,segments,Math.floor(segments*.72)),atmosphereMaterial));
+root.add(new THREE.Mesh(new THREE.SphereGeometry(1.018,segments,Math.floor(segments*.72)),atmosphereMaterial));
 
 /* Lightweight procedural cloud veil: soft translucent clusters, no external image. */
 function makeCloudTexture(){
