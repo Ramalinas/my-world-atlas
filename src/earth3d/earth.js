@@ -1,34 +1,149 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+
 const host=document.querySelector("#stage"),status=document.querySelector("#status");
 const isMobile=matchMedia("(pointer:coarse)").matches||innerWidth<700;
 const renderer=new THREE.WebGLRenderer({antialias:!isMobile,alpha:false,powerPreference:"low-power"});
-renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.8));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x02050d);
-const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camera.position.set(0,0,4.2);
+renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.8));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+host.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x02050d);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);
+camera.position.set(0,0,4.2);
 const root=new THREE.Group();scene.add(root);
-const ambient=new THREE.AmbientLight(0x263b58,.38);scene.add(ambient);
-const sun=new THREE.DirectionalLight(0xfff0d7,3.0);sun.position.set(-4,2.4,5);scene.add(sun);
-const R=1,segments=isMobile?96:160;
-const sphere=new THREE.SphereGeometry(R,segments,Math.floor(segments*.72));
-const canvas=document.createElement("canvas");canvas.width=2048;canvas.height=1024;
-const ctx=canvas.getContext("2d");ctx.fillStyle="#102b46";ctx.fillRect(0,0,canvas.width,canvas.height);
-const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-const earthMat=new THREE.MeshPhongMaterial({map:tex,specular:new THREE.Color(0x253d55),shininess:22});
-const earth=new THREE.Mesh(sphere,earthMat);root.add(earth);
-const borderMat=new THREE.LineBasicMaterial({color:0x527b91,transparent:true,opacity:.48});
-const visitedMat=new THREE.LineBasicMaterial({color:0x42ffd0,transparent:true,opacity:.95});
-function point(lon,lat,r=1.006){const phi=(90-lat)*Math.PI/180,theta=(lon+180)*Math.PI/180;return new THREE.Vector3(-r*Math.sin(phi)*Math.cos(theta),r*Math.cos(phi),r*Math.sin(phi)*Math.sin(theta));}
-function drawRing(ring){ctx.beginPath();ring.forEach(([lon,lat],i)=>{const x=(lon+180)/360*canvas.width,y=(90-lat)/180*canvas.height;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.fill();ctx.stroke();}
-function addBorders(features){for(const f of features){const polys=f.geometry.type==="Polygon"?[f.geometry.coordinates]:f.geometry.coordinates;for(const poly of polys){for(const ring of poly){const pts=ring.map(([lon,lat])=>point(lon,lat,1.008));const geo=new THREE.BufferGeometry().setFromPoints(pts);root.add(new THREE.Line(geo,borderMat));}}}}
-async function loadGeography(){status.textContent="LOADING VECTOR GEOGRAPHY…";const url="https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson";const res=await fetch(url);if(!res.ok)throw Error("Country geometry download failed");const data=await res.json();ctx.fillStyle="#456b64";ctx.strokeStyle="rgba(170,205,190,.3)";ctx.lineWidth=1;for(const f of data.features){const polys=f.geometry.type==="Polygon"?[f.geometry.coordinates]:f.geometry.coordinates;for(const poly of polys)for(const ring of poly)drawRing(ring);}tex.needsUpdate=true;addBorders(data.features);status.textContent="VECTOR EARTH · SUNLIGHT · ATMOSPHERE READY";}
-const atmosphereMat=new THREE.ShaderMaterial({vertexShader:`varying vec3 vNormal;varying vec3 vView;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vNormal=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,fragmentShader:`varying vec3 vNormal;varying vec3 vView;void main(){float rim=pow(1.0-max(dot(normalize(vNormal),normalize(vView)),0.0),3.0);gl_FragColor=vec4(0.18,0.55,0.95,rim*.68);}`,blending:THREE.AdditiveBlending,side:THREE.BackSide,transparent:true,depthWrite:false});
-const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.035,segments,Math.floor(segments*.72)),atmosphereMat);root.add(atmosphere);
-let dragging=false,lastX=0,lastY=0,velocityX=0,velocityY=0,zoom=4.2;
-renderer.domElement.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener("pointermove",e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;root.rotation.y+=dx*.005;root.rotation.x=Math.max(-1.25,Math.min(1.25,root.rotation.x+dy*.005));velocityX=dx*.0005;velocityY=dy*.0005;lastX=e.clientX;lastY=e.clientY});
-const end=()=>dragging=false;renderer.domElement.addEventListener("pointerup",end);renderer.domElement.addEventListener("pointercancel",end);
-renderer.domElement.addEventListener("wheel",e=>{zoom=Math.max(2.1,Math.min(7,zoom+e.deltaY*.003));camera.position.z=zoom},{passive:true});
-let last=0;function animate(t){requestAnimationFrame(animate);if(!dragging){root.rotation.y+=velocityX;root.rotation.x=Math.max(-1.25,Math.min(1.25,root.rotation.x+velocityY));velocityX*=.94;velocityY*=.94;}renderer.render(scene,camera)}requestAnimationFrame(animate);
-document.querySelector("#reset").addEventListener("click",()=>{root.rotation.set(0,0,0);zoom=4.2;camera.position.z=zoom;velocityX=velocityY=0});
-window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.8))});
-loadGeography().catch(e=>{console.error(e);status.textContent="GEOGRAPHY DATA UNAVAILABLE · "+e.message});
+scene.add(new THREE.AmbientLight(0x243b59,.42));
+const sun=new THREE.DirectionalLight(0xffedcf,3.2);
+sun.position.set(-4,2.4,5);scene.add(sun);
+const R=1,segments=isMobile?112:192;
+const geometry=new THREE.SphereGeometry(R,segments,Math.floor(segments*.72));
+
+/* Vector-derived Earth surface: land and coastlines are painted from country geometry. */
+const mapCanvas=document.createElement("canvas");
+mapCanvas.width=2048;mapCanvas.height=1024;
+const mapCtx=mapCanvas.getContext("2d",{alpha:false});
+const mapTexture=new THREE.CanvasTexture(mapCanvas);
+mapTexture.colorSpace=THREE.SRGBColorSpace;
+mapTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+const earthMaterial=new THREE.MeshPhongMaterial({map:mapTexture,specular:0x263e58,shininess:24});
+const earth=new THREE.Mesh(geometry,earthMaterial);root.add(earth);
+
+const atmosphereMaterial=new THREE.ShaderMaterial({
+ vertexShader:`varying vec3 vNormal;varying vec3 vView;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vNormal=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`varying vec3 vNormal;varying vec3 vView;void main(){float rim=pow(1.0-max(dot(normalize(vNormal),normalize(vView)),0.0),3.1);gl_FragColor=vec4(0.20,0.58,1.0,rim*.72);}`,
+ blending:THREE.AdditiveBlending,side:THREE.BackSide,transparent:true,depthWrite:false
+});
+root.add(new THREE.Mesh(new THREE.SphereGeometry(1.035,segments,Math.floor(segments*.72)),atmosphereMaterial));
+
+const countryLines=new THREE.Group();root.add(countryLines);
+const visitedLines=new THREE.Group();root.add(visitedLines);
+const cityLayer=new THREE.Group();root.add(cityLayer);
+const lineBase=new THREE.LineBasicMaterial({color:0x62849a,transparent:true,opacity:.32});
+const lineVisited=new THREE.LineBasicMaterial({color:0x54ffd2,transparent:true,opacity:.98});
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+let features=[],visitedCountries=[],cities=[],dragging=false,moved=false,lastX=0,lastY=0,vx=0,vy=0,zoom=4.2,lastTap=0;
+
+function surfacePoint(lon,lat,r=1.008){
+ const phi=(90-lat)*Math.PI/180,theta=(lon+180)*Math.PI/180;
+ return new THREE.Vector3(-r*Math.sin(phi)*Math.cos(theta),r*Math.cos(phi),r*Math.sin(phi)*Math.sin(theta));
+}
+function countryName(f){return f.properties?.ADMIN||f.properties?.name||f.properties?.NAME||f.properties?.name_long||f.properties?.SOVEREIGNT||"Unknown";}
+function drawRing(ctx,ring,fill,stroke){
+ ctx.beginPath();
+ ring.forEach(([lon,lat],i)=>{const x=(lon+180)/360*mapCanvas.width,y=(90-lat)/180*mapCanvas.height;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+ ctx.closePath();if(fill)ctx.fill();if(stroke)ctx.stroke();
+}
+function polygonRings(feature){return feature.geometry.type==="Polygon"?feature.geometry.coordinates:feature.geometry.coordinates.flat();}
+function paintEarth(){
+ const gradient=mapCtx.createLinearGradient(0,0,0,mapCanvas.height);
+ gradient.addColorStop(0,"#10263d");gradient.addColorStop(.48,"#0b2942");gradient.addColorStop(1,"#07182c");
+ mapCtx.fillStyle=gradient;mapCtx.fillRect(0,0,mapCanvas.width,mapCanvas.height);
+ mapCtx.lineJoin="round";mapCtx.lineWidth=.8;
+ for(const f of features){
+  const name=countryName(f),visited=visitedCountries.includes(name);
+  mapCtx.fillStyle=visited?"#2d6d64":"#456b62";
+  mapCtx.strokeStyle=visited?"rgba(82,255,207,.96)":"rgba(150,190,183,.27)";
+  const polys=f.geometry.type==="Polygon"?[f.geometry.coordinates]:f.geometry.coordinates;
+  for(const poly of polys){mapCtx.beginPath();for(const ring of poly)ring.forEach(([lon,lat],i)=>{const x=(lon+180)/360*mapCanvas.width,y=(90-lat)/180*mapCanvas.height;i?mapCtx.lineTo(x,y):mapCtx.moveTo(x,y)});mapCtx.closePath();mapCtx.fill("evenodd");mapCtx.stroke();}
+ }
+ // Subtle ocean texture and soft polar tint, generated locally rather than a flat image.
+ mapCtx.globalAlpha=.08;
+ for(let i=0;i<1800;i++){const x=(i*7919)%mapCanvas.width,y=(i*3571)%mapCanvas.height;mapCtx.fillStyle=i%2?"#8bb4c9":"#020b18";mapCtx.fillRect(x,y,1+(i%3),1);}
+ mapCtx.globalAlpha=1;mapTexture.needsUpdate=true;
+}
+function rebuildCountryLines(){
+ countryLines.clear();visitedLines.clear();
+ for(const f of features){
+  const isVisited=visitedCountries.includes(countryName(f));
+  for(const ring of polygonRings(f)){
+   const pts=ring.map(([lon,lat])=>surfacePoint(lon,lat,isVisited?1.012:1.009));
+   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),isVisited?lineVisited:lineBase);
+   (isVisited?visitedLines:countryLines).add(line);
+  }
+ }
+}
+function makeGlowTexture(color){
+ const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
+ const g=x.createRadialGradient(64,64,2,64,64,62);g.addColorStop(0,color);g.addColorStop(.18,color);g.addColorStop(.45,color.replace("1)","0.28)"));g.addColorStop(1,"rgba(0,0,0,0)");
+ x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);
+}
+const orangeGlow=makeGlowTexture("rgba(255,174,55,1)"),purpleGlow=makeGlowTexture("rgba(190,90,255,1)");
+function renderCities(){
+ cityLayer.clear();
+ for(const city of cities){
+  const wish=city.kind==="wishlist",color=wish?0xc66cff:0xffae37,p=surfacePoint(city.lng,city.lat,1.018);
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(isMobile?.009:.012,10,8),new THREE.MeshBasicMaterial({color}));
+  dot.position.copy(p);cityLayer.add(dot);
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:wish?purpleGlow:orangeGlow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  halo.position.copy(surfacePoint(city.lng,city.lat,1.023));halo.scale.setScalar(isMobile?.12:.16);cityLayer.add(halo);
+ }
+}
+function readSavedPlaces(){
+ try{const data=JSON.parse(localStorage.getItem("my-world-atlas:v1")||"{}");visitedCountries=Array.isArray(data.visitedCountries)?data.visitedCountries:[];cities=[...(data.visited||[]).map(p=>({...p,kind:"visited"})),...(data.wishlist||[]).map(p=>({...p,kind:"wishlist"}))].filter(p=>Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))).map(p=>({...p,lat:Number(p.lat),lng:Number(p.lng)}));}catch{visitedCountries=[];cities=[];}
+}
+function pointInRing(lon,lat,ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside;}return inside;}
+function contains(feature,lon,lat){const polys=feature.geometry.type==="Polygon"?[feature.geometry.coordinates]:feature.geometry.coordinates;return polys.some(poly=>pointInRing(lon,lat,poly[0])&&!poly.slice(1).some(h=>pointInRing(lon,lat,h)));}
+function hitCountry(event){
+ const rect=renderer.domElement.getBoundingClientRect();pointer.x=((event.clientX-rect.left)/rect.width)*2-1;pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(earth,false);if(!hits.length)return null;
+ const local=root.worldToLocal(hits[0].point.clone()).normalize();
+ const lat=90-Math.acos(THREE.MathUtils.clamp(local.y,-1,1))*180/Math.PI;
+ const lon=(Math.atan2(local.z,-local.x)*180/Math.PI+180+360)%360-180;
+ return features.find(f=>contains(f,lon,lat))||null;
+}
+function toggleCountry(feature){
+ const name=countryName(feature);if(!name||name==="Unknown")return;
+ const i=visitedCountries.indexOf(name);if(i>=0)visitedCountries.splice(i,1);else visitedCountries.push(name);
+ try{const data=JSON.parse(localStorage.getItem("my-world-atlas:v1")||"{}");data.version=1;data.visitedCountries=visitedCountries;localStorage.setItem("my-world-atlas:v1",JSON.stringify(data));}catch(e){console.warn("Could not save country",e);}
+ paintEarth();rebuildCountryLines();status.textContent=(i>=0?"REMOVED ":"VISITED · ")+name.toUpperCase();
+}
+async function loadGeography(){
+ status.textContent="LOADING VECTOR CONTINENTS…";
+ const url="https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson";
+ const response=await fetch(url);if(!response.ok)throw Error("Country geometry download failed");
+ const data=await response.json();features=data.features||[];
+ paintEarth();rebuildCountryLines();readSavedPlaces();renderCities();
+ status.textContent="VECTOR EARTH · "+features.length+" COUNTRIES · "+cities.length+" SAVED PLACES";
+}
+let pinchStart=0,pinchZoom=zoom;
+const pointers=new Map();
+renderer.domElement.addEventListener("pointerdown",e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);if(pointers.size===2){const a=[...pointers.values()];pinchStart=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);pinchZoom=zoom;}});
+renderer.domElement.addEventListener("pointermove",e=>{
+ if(!pointers.has(e.pointerId))return;
+ const old=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinchStart>0){zoom=THREE.MathUtils.clamp(pinchZoom*pinchStart/Math.max(1,d),2.1,7);camera.position.z=zoom;}moved=true;return;}
+ const dx=e.clientX-old.x,dy=e.clientY-old.y;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;
+ root.rotation.y+=dx*.005;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+dy*.005,-1.25,1.25);vx=dx*.00035;vy=dy*.00035;
+});
+function releasePointer(e){pointers.delete(e.pointerId);if(!pointers.size)dragging=false;}
+renderer.domElement.addEventListener("pointerup",e=>{if(!moved&&pointers.size===1){const f=hitCountry(e);if(f)toggleCountry(f);}releasePointer(e);});
+renderer.domElement.addEventListener("pointercancel",releasePointer);
+renderer.domElement.addEventListener("wheel",e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.003,2.1,7);camera.position.z=zoom;},{passive:true});
+let frame=0;function animate(){requestAnimationFrame(animate);if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}if(++frame%3===0)renderer.render(scene,camera);}
+requestAnimationFrame(animate);
+document.querySelector("#reset").addEventListener("click",()=>{root.rotation.set(0,0,0);zoom=4.2;camera.position.z=zoom;vx=vy=0;});
+window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.8));});
+loadGeography().catch(error=>{console.error(error);status.textContent="GEOGRAPHY DATA UNAVAILABLE · "+error.message;});
