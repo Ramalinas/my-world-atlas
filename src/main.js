@@ -1,7 +1,7 @@
-import{loadState,saveState,exportState,importState}from"./storage.js?v=20261231-4";
-import{searchPlaces}from"./search.js?v=20261231-4";
-import{createGlobe,loadCountryFeatures}from"./globe.js?v=20261231-4";
-import{render,setStatus,showResults}from"./ui.js?v=20261231-4";
+import{loadState,saveState,exportState,importState}from"./storage.js?v=20261231-5";
+import{searchPlaces}from"./search.js?v=20261231-5";
+import{createGlobe,loadCountryFeatures}from"./globe.js?v=20261231-5";
+import{render,setStatus,showResults}from"./ui.js?v=20261231-5";
 
 const $=id=>document.getElementById(id);
 let state,selected=null,api=null,features=[];
