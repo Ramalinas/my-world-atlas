@@ -27,6 +27,13 @@ mapCanvas.width=2048;mapCanvas.height=1024;
 const mapCtx=mapCanvas.getContext("2d",{alpha:false});
 const mapTexture=new THREE.CanvasTexture(mapCanvas);
 mapTexture.colorSpace=THREE.SRGBColorSpace;
+let baseEarthImage=null;
+function loadSatelliteBase(){
+ const image=new Image();image.crossOrigin="anonymous";
+ image.onload=()=>{baseEarthImage=image;paintEarth();status.textContent="SATELLITE SURFACE · VECTOR COUNTRIES READY";};
+ image.onerror=()=>{status.textContent="VECTOR EARTH · SATELLITE TEXTURE UNAVAILABLE";};
+ image.src="https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg";
+}
 const bumpCanvas=document.createElement("canvas");bumpCanvas.width=mapCanvas.width;bumpCanvas.height=mapCanvas.height;
 const bumpCtx=bumpCanvas.getContext("2d",{willReadFrequently:true});
 const bumpTexture=new THREE.CanvasTexture(bumpCanvas);
@@ -107,13 +114,12 @@ function drawRing(ctx,ring,fill,stroke){
 }
 function polygonRings(feature){return feature.geometry.type==="Polygon"?feature.geometry.coordinates:feature.geometry.coordinates.flat();}
 function paintEarth(){
- const gradient=mapCtx.createLinearGradient(0,0,0,mapCanvas.height);
- gradient.addColorStop(0,"#10263d");gradient.addColorStop(.48,"#0b2942");gradient.addColorStop(1,"#07182c");
- mapCtx.fillStyle=gradient;mapCtx.fillRect(0,0,mapCanvas.width,mapCanvas.height);
+ if(baseEarthImage){mapCtx.drawImage(baseEarthImage,0,0,mapCanvas.width,mapCanvas.height);}
+ else{const gradient=mapCtx.createLinearGradient(0,0,0,mapCanvas.height);gradient.addColorStop(0,"#10263d");gradient.addColorStop(.48,"#0b2942");gradient.addColorStop(1,"#07182c");mapCtx.fillStyle=gradient;mapCtx.fillRect(0,0,mapCanvas.width,mapCanvas.height);}
  mapCtx.lineJoin="round";mapCtx.lineWidth=.8;
  for(const f of features){
   const name=countryName(f),visited=visitedCountries.includes(name);
-  mapCtx.fillStyle=visited?"#2d6d64":"#456b62";
+  mapCtx.fillStyle=baseEarthImage?(visited?"rgba(30,255,190,.22)":"rgba(85,160,135,.10)"):(visited?"#2d6d64":"#456b62");
   mapCtx.strokeStyle=visited?"rgba(82,255,207,.96)":"rgba(150,190,183,.27)";
   const polys=f.geometry.type==="Polygon"?[f.geometry.coordinates]:f.geometry.coordinates;
   for(const poly of polys){mapCtx.beginPath();for(const ring of poly)ring.forEach(([lon,lat],i)=>{const x=(lon+180)/360*mapCanvas.width,y=(90-lat)/180*mapCanvas.height;i?mapCtx.lineTo(x,y):mapCtx.moveTo(x,y)});mapCtx.closePath();mapCtx.fill("evenodd");mapCtx.stroke();}
@@ -236,4 +242,5 @@ renderer.domElement.addEventListener("webglcontextlost",event=>{event.preventDef
 raf=requestAnimationFrame(animate);
 document.querySelector("#reset").addEventListener("click",()=>{root.rotation.set(0,0,0);zoom=4.2;camera.position.z=zoom;vx=vy=0;});
 window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.8));});
+loadSatelliteBase();
 loadGeography().catch(error=>{console.error(error);status.textContent="GEOGRAPHY DATA UNAVAILABLE · "+error.message;});
