@@ -125,7 +125,19 @@ function paintEarth(){
  // A restrained procedural height cue gives the terminator and sunlight more depth.
  bumpCtx.drawImage(mapCanvas,0,0);
  const pixels=bumpCtx.getImageData(0,0,bumpCanvas.width,bumpCanvas.height),d=pixels.data;
- for(let i=0;i<d.length;i+=4){const land=Math.max(0,Math.min(255,(d[i+1]-18)*1.28));const grain=((i/4*17)%19)-9;const h=Math.max(0,Math.min(255,land+grain));d[i]=d[i+1]=d[i+2]=h;d[i+3]=255;}
+ for(let i=0;i<d.length;i+=4){
+  const px=(i/4)%bumpCanvas.width,py=Math.floor((i/4)/bumpCanvas.width);
+  // Synthetic multi-scale relief is restricted to land; it is a visual cue,
+  // not a substitute for a measured elevation model.
+  const land=THREE.MathUtils.smoothstep(d[i+1]-d[i],8,34);
+  const broad=Math.sin(px*.018+Math.sin(py*.013)*2.1)*Math.cos(py*.021+px*.004);
+  const ridges=Math.sin(px*.071+Math.sin(py*.047)*1.8)*Math.cos(py*.063-px*.019);
+  const fine=Math.sin(px*.19+py*.11)*Math.cos(py*.17-px*.08);
+  const oceanFloor=THREE.MathUtils.smoothstep(d[i+2]-d[i],4,24);
+  const height=land*(118+broad*30+ridges*17+fine*7)+oceanFloor*12;
+  const h=THREE.MathUtils.clamp(height,0,255);
+  d[i]=d[i+1]=d[i+2]=h;d[i+3]=255;
+ }
  bumpCtx.putImageData(pixels,0,0);bumpTexture.needsUpdate=true;
 }
 function clearGroup(group){for(const child of group.children){child.geometry?.dispose();}group.clear();}
