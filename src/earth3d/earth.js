@@ -119,8 +119,9 @@ function makeCloudTexture(){
  texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.ClampToEdgeWrapping;return texture;
 }
 let cloudTexture=makeCloudTexture();
-const cloudMaterial=new THREE.MeshPhongMaterial({map:cloudTexture,transparent:true,opacity:.34,depthWrite:false,blending:THREE.NormalBlending});
-const cloudLayer=new THREE.Mesh(new THREE.SphereGeometry(1.012,segments,Math.floor(segments*.72)),cloudMaterial);
+const cloudMaterial=new THREE.MeshPhongMaterial({map:cloudTexture,color:0xe8f1fa,transparent:true,opacity:.30,depthWrite:false,blending:THREE.NormalBlending,side:THREE.FrontSide});
+const cloudLayer=new THREE.Mesh(new THREE.SphereGeometry(1.014,segments,Math.floor(segments*.72)),cloudMaterial);
+cloudLayer.rotation.x=.025;cloudLayer.renderOrder=2;
 root.add(cloudLayer);
 // Replace the procedural fallback with the pinned global cloud atlas when available.
 const cloudImage=new Image();cloudImage.crossOrigin="anonymous";cloudImage.decoding="async";
@@ -130,7 +131,7 @@ cloudImage.onload=()=>{
  satelliteClouds.wrapS=THREE.RepeatWrapping;satelliteClouds.wrapT=THREE.ClampToEdgeWrapping;
  satelliteClouds.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  satelliteClouds.needsUpdate=true;
- const previous=cloudMaterial.map;cloudMaterial.map=satelliteClouds;cloudMaterial.opacity=.26;cloudMaterial.needsUpdate=true;
+ const previous=cloudMaterial.map;cloudMaterial.map=satelliteClouds;cloudMaterial.opacity=.30;cloudMaterial.needsUpdate=true;
  if(previous&&previous!==satelliteClouds)previous.dispose();
  status.textContent="SATELLITE EARTH · CLOUD SYSTEM ONLINE";
 };
@@ -316,7 +317,7 @@ function animate(time){
  nightLightsMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
  twilightMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
   atmosphereMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
- cloudLayer.rotation.y+=dt*.006;
+ cloudLayer.rotation.y+=dt*.008;
  if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}
  if(++frame%2===0){const pulse=1+Math.sin(time*.002)*.07;for(const child of cityLayer.children){if(child.isSprite)child.scale.setScalar((child.userData.baseScale||.14)*pulse);}renderer.render(scene,camera);}
 }
