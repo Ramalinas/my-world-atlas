@@ -17,7 +17,7 @@ export function createGlobe(host,onCountryClick){
  .polygonStrokeColor(f=>f.properties?.visited?"#55ffd2":"rgba(110,150,190,.22)")
  .polygonAltitude(f=>f.properties?.visited ? .012 : .0005)
  .onPolygonClick(f=>onCountryClick(countryName(f)));
- const renderer=globe.renderer?.();if(renderer?.setPixelRatio)renderer.setPixelRatio(mobile?.7:1);
+ const renderer=globe.renderer?.();if(renderer?.setPixelRatio)renderer.setPixelRatio(mobile?1:1);
  const controls=globe.controls();controls.autoRotate=false;controls.enableDamping=false;controls.enableZoom=true;controls.rotateSpeed=.45;
  const resize=()=>globe.width(host.clientWidth).height(host.clientHeight),observer=new ResizeObserver(resize);observer.observe(host);
  return{globe,controls,destroy:()=>observer.disconnect()};
