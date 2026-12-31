@@ -27,8 +27,12 @@ mapCanvas.width=2048;mapCanvas.height=1024;
 const mapCtx=mapCanvas.getContext("2d",{alpha:false});
 const mapTexture=new THREE.CanvasTexture(mapCanvas);
 mapTexture.colorSpace=THREE.SRGBColorSpace;
+const bumpCanvas=document.createElement("canvas");bumpCanvas.width=mapCanvas.width;bumpCanvas.height=mapCanvas.height;
+const bumpCtx=bumpCanvas.getContext("2d",{willReadFrequently:true});
+const bumpTexture=new THREE.CanvasTexture(bumpCanvas);
+bumpTexture.colorSpace=THREE.NoColorSpace;
 mapTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-const earthMaterial=new THREE.MeshPhongMaterial({map:mapTexture,specular:0x263e58,shininess:24});
+const earthMaterial=new THREE.MeshPhongMaterial({map:mapTexture,bumpMap:bumpTexture,bumpScale:.018,specular:0x263e58,shininess:28});
 const earth=new THREE.Mesh(geometry,earthMaterial);root.add(earth);
 
 const atmosphereMaterial=new THREE.ShaderMaterial({
@@ -58,6 +62,11 @@ root.add(cloudLayer);
 const countryLines=new THREE.Group();root.add(countryLines);
 const visitedLines=new THREE.Group();root.add(visitedLines);
 const cityLayer=new THREE.Group();root.add(cityLayer);
+const starCount=isMobile?500:1100,starPositions=new Float32Array(starCount*3);
+let starSeed=20261231;const starRand=()=>{starSeed=(starSeed*1664525+1013904223)>>>0;return starSeed/4294967296;};
+for(let i=0;i<starCount;i++){const z=starRand()*2-1,a=starRand()*Math.PI*2,r=14+starRand()*24,q=Math.sqrt(1-z*z);starPositions[i*3]=r*q*Math.cos(a);starPositions[i*3+1]=r*z;starPositions[i*3+2]=r*q*Math.sin(a);}
+const starGeo=new THREE.BufferGeometry();starGeo.setAttribute("position",new THREE.BufferAttribute(starPositions,3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xb8cde4,size:.045,transparent:true,opacity:.68,sizeAttenuation:true}));scene.add(stars);
 const nightCityLayer=new THREE.Group();root.add(nightCityLayer);
 const majorCities=[[-74.0,40.7],[ -0.12,51.5],[2.35,48.86],[14.42,50.08],[10.0,56.0],[28.97,41.01],[49.87,40.41],[55.27,25.2],[77.2,28.6],[116.4,39.9],[121.47,31.23],[139.69,35.68],[126.98,37.56],[103.82,1.35],[100.5,13.75],[151.2,-33.87],[144.96,-37.81],[18.42,-33.92],[31.24,30.04],[3.38,6.52],[-46.63,-23.55],[-58.38,-34.6],[-99.13,19.43],[-118.24,34.05],[-122.42,37.77],[-87.63,41.88],[-79.38,43.65],[-3.7,40.42],[12.5,41.9],[37.62,55.75],[30.52,50.45],[24.94,60.17],[18.06,59.33],[4.9,52.37],[8.68,50.11],[13.4,52.52],[23.73,37.98],[29.92,31.2],[72.88,19.07],[90.41,23.81],[106.85,-6.2],[114.17,22.3],[121.56,25.03],[18.06,-34.0],[28.05,-26.2]];
 const nightPositions=majorCities.map(([lon,lat])=>surfacePoint(lon,lat,1.006));
@@ -97,6 +106,11 @@ function paintEarth(){
  mapCtx.globalAlpha=.08;
  for(let i=0;i<1800;i++){const x=(i*7919)%mapCanvas.width,y=(i*3571)%mapCanvas.height;mapCtx.fillStyle=i%2?"#8bb4c9":"#020b18";mapCtx.fillRect(x,y,1+(i%3),1);}
  mapCtx.globalAlpha=1;mapTexture.needsUpdate=true;
+ // A restrained procedural height cue gives the terminator and sunlight more depth.
+ bumpCtx.drawImage(mapCanvas,0,0);
+ const pixels=bumpCtx.getImageData(0,0,bumpCanvas.width,bumpCanvas.height),d=pixels.data;
+ for(let i=0;i<d.length;i+=4){const land=Math.max(0,Math.min(255,(d[i+1]-18)*1.28));const grain=((i/4*17)%19)-9;const h=Math.max(0,Math.min(255,land+grain));d[i]=d[i+1]=d[i+2]=h;d[i+3]=255;}
+ bumpCtx.putImageData(pixels,0,0);bumpTexture.needsUpdate=true;
 }
 function clearGroup(group){for(const child of group.children){child.geometry?.dispose();}group.clear();}
 function rebuildCountryLines(){
@@ -124,7 +138,7 @@ function renderCities(){
   const dot=new THREE.Mesh(new THREE.SphereGeometry(isMobile ? 0.009 : 0.012,10,8),new THREE.MeshBasicMaterial({color}));
   dot.position.copy(p);cityLayer.add(dot);
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:wish?purpleGlow:orangeGlow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
-  halo.position.copy(surfacePoint(city.lng,city.lat,1.023));halo.scale.setScalar(isMobile ? 0.12 : 0.16);cityLayer.add(halo);
+  halo.position.copy(surfacePoint(city.lng,city.lat,1.023));halo.userData.baseScale=isMobile ? 0.12 : 0.16;halo.scale.setScalar(halo.userData.baseScale);cityLayer.add(halo);
  }
 }
 function readSavedPlaces(){
@@ -179,7 +193,7 @@ function animate(time){
  nightMaterial.uniforms.sunDirection.value.copy(sun.position).normalize().applyQuaternion(inverse);
  cloudLayer.rotation.y+=dt*.004;
  if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}
- if(++frame%2===0)renderer.render(scene,camera);
+ if(++frame%2===0){const pulse=1+Math.sin(time*.002)*.07;for(const child of cityLayer.children){if(child.isSprite)child.scale.setScalar((child.userData.baseScale||.14)*pulse);}renderer.render(scene,camera);}
 }
 function onVisibility(){if(document.hidden){cancelAnimationFrame(raf);}else{lastTime=0;raf=requestAnimationFrame(animate);}}
 document.addEventListener("visibilitychange",onVisibility);
