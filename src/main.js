@@ -31,7 +31,7 @@ function startDesktopGlobe(){
   const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js";script.onload=async()=>{try{api=createGlobe($("globe"),name=>{if(!name)return;const i=state.visitedCountries.indexOf(name);if(i>=0)state.visitedCountries.splice(i,1);else state.visitedCountries.push(name);persist();});setStatus("3D GLOBE READY");try{features=await loadCountryFeatures();refresh();}catch{setStatus("GLOBE READY · BORDERS OFFLINE");}}catch(e){console.error(e);setStatus("3D globe unavailable: "+e.message,true);}};script.onerror=()=>{setStatus("3D globe library unavailable",true);};document.head.append(script);
 }
 function boot(){
-  try{bind();refresh();if(mobile){document.body.classList.add("mobile-safe");$("globe").textContent="3D globe is paused on this device. Your atlas, search and saved places are available below.";setStatus("MOBILE SAFE MODE");$("rotate").disabled=true;$("reset").disabled=true;return;}startDesktopGlobe();}
+  try{bind();refresh();window.__ATLAS_BOOTED=true;if(mobile){document.body.classList.add("mobile-safe");$("globe").textContent="3D globe is paused on this device. Your atlas, search and saved places are available below.";setStatus("MOBILE SAFE MODE");$("rotate").disabled=true;$("reset").disabled=true;return;}startDesktopGlobe();}
   catch(error){console.error("Atlas startup failed",error);setStatus("Startup error: "+error.message,true);}
 }
 window.addEventListener("error",event=>{console.error("Atlas runtime error",event.error||event.message);});
