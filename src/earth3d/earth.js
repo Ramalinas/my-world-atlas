@@ -117,6 +117,26 @@ const nightGeometry=new THREE.BufferGeometry().setFromPoints(nightPositions);
 nightGeometry.setAttribute("normal",new THREE.Float32BufferAttribute(nightPositions.flatMap(p=>p.clone().normalize().toArray()),3));
 const nightMaterial=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{sunDirection:{value:new THREE.Vector3(-.6,.35,.72)}},vertexShader:`uniform vec3 sunDirection;varying float vNight;void main(){vec3 n=normalize(normal);vNight=1.0-smoothstep(-0.20,0.16,dot(n,normalize(sunDirection)));vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=4.0;}`,fragmentShader:`varying float vNight;void main(){vec2 p=gl_PointCoord-vec2(.5);float d=length(p);if(d>.5)discard;float glow=exp(-d*9.0);float a=vNight*glow*.9;gl_FragColor=vec4(1.0,.62,.28,a);}`});
 nightCityLayer.add(new THREE.Points(nightGeometry,nightMaterial));
+
+// Global satellite night-lights atlas. City points remain as brighter landmarks;
+// the raster layer adds the real clustered pattern of settlements and roads.
+const nightLightsMaterial=new THREE.ShaderMaterial({
+ transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ uniforms:{nightMap:{value:null},sunDirection:{value:new THREE.Vector3()}},
+ vertexShader:`varying vec2 vUv;varying vec3 vWorldNormal;void main(){vUv=uv;vWorldNormal=normalize(mat3(modelMatrix)*normal);vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`uniform sampler2D nightMap;uniform vec3 sunDirection;varying vec2 vUv;varying vec3 vWorldNormal;void main(){vec3 sampleColor=texture2D(nightMap,vUv).rgb;float brightness=max(max(sampleColor.r,sampleColor.g),sampleColor.b);float night=1.0-smoothstep(-0.16,0.12,dot(normalize(vWorldNormal),normalize(sunDirection)));float glow=smoothstep(0.025,0.42,brightness);float alpha=glow*night*0.92;if(alpha<0.008)discard;vec3 warm=vec3(1.0,0.58,0.25)*pow(brightness,0.72);gl_FragColor=vec4(warm,alpha);}`
+});
+const nightLightsLayer=new THREE.Mesh(new THREE.SphereGeometry(1.004,segments,Math.floor(segments*.72)),nightLightsMaterial);
+root.add(nightLightsLayer);
+const nightLightsImage=new Image();nightLightsImage.crossOrigin="anonymous";nightLightsImage.decoding="async";
+nightLightsImage.onload=()=>{
+ const texture=new THREE.Texture(nightLightsImage);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());texture.needsUpdate=true;
+ nightLightsMaterial.uniforms.nightMap.value=texture;nightLightsMaterial.needsUpdate=true;
+ status.textContent="SATELLITE EARTH · GLOBAL NIGHT LIGHTS ONLINE";
+};
+nightLightsImage.onerror=()=>{status.textContent="SATELLITE EARTH · CITY LIGHT LANDMARKS FALLBACK";};
+nightLightsImage.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_lights_2048.png";
 const lineBase=new THREE.LineBasicMaterial({color:0x62849a,transparent:true,opacity:.32});
 const lineVisited=new THREE.LineBasicMaterial({color:0x54ffd2,transparent:true,opacity:.98});
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
@@ -259,6 +279,7 @@ function animate(time){
  const dt=Math.min(.05,(time-lastTime)/1000||0);lastTime=time;
  const inverse=root.quaternion.clone().invert();
  nightMaterial.uniforms.sunDirection.value.copy(sun.position).normalize().applyQuaternion(inverse);
+ nightLightsMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
  cloudLayer.rotation.y+=dt*.004;
  if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}
  if(++frame%2===0){const pulse=1+Math.sin(time*.002)*.07;for(const child of cityLayer.children){if(child.isSprite)child.scale.setScalar((child.userData.baseScale||.14)*pulse);}renderer.render(scene,camera);}
