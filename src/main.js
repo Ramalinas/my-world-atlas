@@ -10,7 +10,7 @@ try{state=loadState();}catch(error){console.error("Atlas storage initialization 
 const mobile=window.matchMedia("(max-width: 700px), (pointer: coarse)").matches;
 const refresh=()=>{
   render(state,(id,list)=>{state[list]=state[list].filter(p=>p.id!==id);persist();},p=>api?.globe.pointOfView({lat:p.lat,lng:p.lng,altitude:.7},900),name=>{state.visitedCountries=state.visitedCountries.filter(x=>x!==name);persist();},features.length);
-  if(api){api.globe.pointsData([...state.visited.map(p=>({...p,kind:"visited"})),...state.wishlist.map(p=>({...p,kind:"wishlist"}))]);const marked=new Set(state.visitedCountries);api.globe.polygonsData(features.map(f=>({...f,properties:{...f.properties,visited:marked.has(f.properties.ADMIN||f.properties.name||f.properties.NAME)}})));}
+  if(api){api.globe.pointsData([...state.visited.map(p=>({...p,kind:"visited"})),...state.wishlist.map(p=>({...p,kind:"wishlist"}))]);const marked=new Set(state.visitedCountries);api.globe.polygonsData(features.map(f=>({...f,properties:{...f.properties,visited:marked.has(f.properties.ADMIN||f.properties.name||f.properties.NAME||f.properties.name_long||f.properties.SOVEREIGNT)}})));}
 };
 const persist=()=>{try{state=saveState(state);refresh();setStatus("SAVED · LOCAL");}catch(e){console.error(e);setStatus("Could not save: "+e.message,true);}};
 function choose(p){selected=p;$("choiceName").textContent=p.name;$("choiceInfo").textContent=p.country||"Location found";$("choice").hidden=false;api?.globe.pointOfView({lat:p.lat,lng:p.lng,altitude:.65},850);}
