@@ -44,16 +44,32 @@ root.add(new THREE.Mesh(new THREE.SphereGeometry(1.035,segments,Math.floor(segme
 
 /* Lightweight procedural cloud veil: soft translucent clusters, no external image. */
 function makeCloudTexture(){
- const c=document.createElement("canvas");c.width=1024;c.height=512;const x=c.getContext("2d");
- x.clearRect(0,0,c.width,c.height);
+ // Seamless, deterministic multi-octave value noise. This creates broad cloud
+ // systems with wispy detail instead of isolated translucent radial dots.
+ const w=1024,h=512,canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext("2d"),img=ctx.createImageData(w,h),data=img.data;
  let seed=731;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
- for(let i=0;i<420;i++){
-  const px=rand()*c.width,py=rand()*c.height,rx=8+rand()*42,ry=3+rand()*17;
-  const g=x.createRadialGradient(px,py,1,px,py,rx);
-  g.addColorStop(0,"rgba(255,255,255,"+(.025+rand()*.07)+")");g.addColorStop(1,"rgba(255,255,255,0)");
-  x.save();x.translate(px,py);x.scale(1,ry/rx);x.fillStyle=g;x.beginPath();x.arc(0,0,rx,0,Math.PI*2);x.fill();x.restore();
+ function lattice(cols,rows){
+  const values=Array.from({length:rows},()=>Array.from({length:cols},rand));
+  return (u,v)=>{
+   const x=u*cols,y=v*rows,ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+   const sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);
+   const a=values[iy%rows][ix%cols],b=values[iy%rows][(ix+1)%cols];
+   const d=values[(iy+1)%rows][ix%cols],e=values[(iy+1)%rows][(ix+1)%cols];
+   return (a+(b-a)*sx)*(1-sy)+(d+(e-d)*sx)*sy;
+  };
  }
- return new THREE.CanvasTexture(c);
+ const layers=[lattice(8,4),lattice(16,8),lattice(32,16),lattice(64,32)];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const u=x/w,v=y/h;
+  const n=layers[0](u,v)*.52+layers[1](u,v)*.27+layers[2](u,v)*.14+layers[3](u,v)*.07;
+  const edge=THREE.MathUtils.smoothstep(n,.49,.68);
+  const alpha=Math.pow(edge,1.35)*150;
+  const i=(y*w+x)*4;data[i]=235;data[i+1]=242;data[i+2]=255;data[i+3]=alpha;
+ }
+ ctx.putImageData(img,0,0);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.ClampToEdgeWrapping;return texture;
 }
 const cloudTexture=makeCloudTexture();
 const cloudLayer=new THREE.Mesh(new THREE.SphereGeometry(1.012,segments,Math.floor(segments*.72)),new THREE.MeshPhongMaterial({map:cloudTexture,transparent:true,opacity:.32,depthWrite:false,blending:THREE.NormalBlending}));
