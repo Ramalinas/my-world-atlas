@@ -38,6 +38,23 @@ const atmosphereMaterial=new THREE.ShaderMaterial({
 });
 root.add(new THREE.Mesh(new THREE.SphereGeometry(1.035,segments,Math.floor(segments*.72)),atmosphereMaterial));
 
+/* Lightweight procedural cloud veil: soft translucent clusters, no external image. */
+function makeCloudTexture(){
+ const c=document.createElement("canvas");c.width=1024;c.height=512;const x=c.getContext("2d");
+ x.clearRect(0,0,c.width,c.height);
+ let seed=731;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<420;i++){
+  const px=rand()*c.width,py=rand()*c.height,rx=8+rand()*42,ry=3+rand()*17;
+  const g=x.createRadialGradient(px,py,1,px,py,rx);
+  g.addColorStop(0,"rgba(255,255,255,"+(.025+rand()*.07)+")");g.addColorStop(1,"rgba(255,255,255,0)");
+  x.save();x.translate(px,py);x.scale(1,ry/rx);x.fillStyle=g;x.beginPath();x.arc(0,0,rx,0,Math.PI*2);x.fill();x.restore();
+ }
+ return new THREE.CanvasTexture(c);
+}
+const cloudTexture=makeCloudTexture();
+const cloudLayer=new THREE.Mesh(new THREE.SphereGeometry(1.012,segments,Math.floor(segments*.72)),new THREE.MeshPhongMaterial({map:cloudTexture,transparent:true,opacity:.32,depthWrite:false,blending:THREE.NormalBlending}));
+root.add(cloudLayer);
+
 const countryLines=new THREE.Group();root.add(countryLines);
 const visitedLines=new THREE.Group();root.add(visitedLines);
 const cityLayer=new THREE.Group();root.add(cityLayer);
@@ -95,10 +112,10 @@ function renderCities(){
  cityLayer.clear();
  for(const city of cities){
   const wish=city.kind==="wishlist",color=wish?0xc66cff:0xffae37,p=surfacePoint(city.lng,city.lat,1.018);
-  const dot=new THREE.Mesh(new THREE.SphereGeometry(isMobile?.009:.012,10,8),new THREE.MeshBasicMaterial({color}));
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(isMobile ? 0.009 : 0.012,10,8),new THREE.MeshBasicMaterial({color}));
   dot.position.copy(p);cityLayer.add(dot);
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:wish?purpleGlow:orangeGlow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
-  halo.position.copy(surfacePoint(city.lng,city.lat,1.023));halo.scale.setScalar(isMobile?.12:.16);cityLayer.add(halo);
+  halo.position.copy(surfacePoint(city.lng,city.lat,1.023));halo.scale.setScalar(isMobile ? 0.12 : 0.16);cityLayer.add(halo);
  }
 }
 function readSavedPlaces(){
@@ -142,7 +159,7 @@ function releasePointer(e){pointers.delete(e.pointerId);if(!pointers.size)draggi
 renderer.domElement.addEventListener("pointerup",e=>{if(!moved&&pointers.size===1){const f=hitCountry(e);if(f)toggleCountry(f);}releasePointer(e);});
 renderer.domElement.addEventListener("pointercancel",releasePointer);
 renderer.domElement.addEventListener("wheel",e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.003,2.1,7);camera.position.z=zoom;},{passive:true});
-let frame=0;function animate(){requestAnimationFrame(animate);if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}if(++frame%3===0)renderer.render(scene,camera);}
+let frame=0;function animate(){requestAnimationFrame(animate);cloudLayer.rotation.y+=.00008;if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}if(++frame%2===0)renderer.render(scene,camera);}
 requestAnimationFrame(animate);
 document.querySelector("#reset").addEventListener("click",()=>{root.rotation.set(0,0,0);zoom=4.2;camera.position.z=zoom;vx=vy=0;});
 window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.8));});
