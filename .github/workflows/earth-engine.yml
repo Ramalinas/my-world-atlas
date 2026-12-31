@@ -44,7 +44,9 @@ jobs:
           grep -q 'twilightLayer' src/earth3d/earth.js
           grep -q 'forwardScatter' src/earth3d/earth.js
           grep -q 'atmosphereMaterial.uniforms.sunDirection' src/earth3d/earth.js
-          grep -q 'cloudLayer.rotation.y+=dt\*\.006' src/earth3d/earth.js
+          grep -q 'cloudLayer.rotation.y+=dt\*\.008' src/earth3d/earth.js
+          grep -q 'SphereGeometry(1.014' src/earth3d/earth.js
+          grep -q 'cloudLayer.rotation.x=.025' src/earth3d/earth.js
           grep -q 'nightLightsMaterial' src/earth3d/earth.js
           grep -q 'nightLightsLayer' src/earth3d/earth.js
           grep -q 'SATELLITE EARTH · PROCEDURAL CLOUD FALLBACK' src/earth3d/earth.js
