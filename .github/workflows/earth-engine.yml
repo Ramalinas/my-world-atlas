@@ -26,6 +26,10 @@ jobs:
           grep -q 'earth_lights_2048.png' src/earth3d/earth.js
           grep -q 'earth_normal_2048.jpg' src/earth3d/earth.js
           grep -q 'earth_specular_2048.jpg' src/earth3d/earth.js
+          grep -q 'smoothstep(0.02,0.92,rim)\*0.16' src/earth3d/earth.js
+          grep -q 'cloudMaterial.opacity=.30' src/earth3d/earth.js
+          grep -q 'opacity:.18});' src/earth3d/earth.js
+          grep -q 'rgba(85,160,135,.035)' src/earth3d/earth.js
           grep -q 'earthMaterial.specularMap' src/earth3d/earth.js
           grep -q 'const textureEdge=isMobile?1024:2048' src/earth3d/earth.js
           grep -q 'function makeImageTexture' src/earth3d/earth.js
