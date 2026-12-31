@@ -32,7 +32,7 @@ function loadSatelliteBase(){
  const image=new Image();image.crossOrigin="anonymous";
  image.onload=()=>{baseEarthImage=image;paintEarth();status.textContent="SATELLITE SURFACE · VECTOR COUNTRIES READY";};
  image.onerror=()=>{status.textContent="VECTOR EARTH · SATELLITE TEXTURE UNAVAILABLE";};
- image.src="https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg";
+ image.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_atmos_2048.jpg";
 }
 const bumpCanvas=document.createElement("canvas");bumpCanvas.width=mapCanvas.width;bumpCanvas.height=mapCanvas.height;
 const bumpCtx=bumpCanvas.getContext("2d",{willReadFrequently:true});
