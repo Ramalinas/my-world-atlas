@@ -22,6 +22,7 @@ jobs:
           grep -q 'isMobile?1.25:1.8' src/earth3d/earth.js
           grep -q 'my-world-atlas:v1' src/earth3d/earth.js
           grep -q 'visibilitychange' src/earth3d/earth.js
+          grep -q 'event.key!=="my-world-atlas:v1"' src/earth3d/earth.js
           grep -Fq 'if(pointers.size===1){moved=false;}else{moved=true;}' src/earth3d/earth.js
           ! grep -qi 'globe.gl' src/earth3d/earth.js
       - name: Check isolated prototype is not wired into the main app
