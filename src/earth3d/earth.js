@@ -29,9 +29,10 @@ const mapTexture=new THREE.CanvasTexture(mapCanvas);
 mapTexture.colorSpace=THREE.SRGBColorSpace;
 let baseEarthImage=null;
 function loadSatelliteBase(){
- const image=new Image();image.crossOrigin="anonymous";
- image.onload=()=>{baseEarthImage=image;paintEarth();status.textContent="SATELLITE SURFACE · VECTOR COUNTRIES READY";};
- image.onerror=()=>{status.textContent="VECTOR EARTH · SATELLITE TEXTURE UNAVAILABLE";};
+ const image=new Image();image.crossOrigin="anonymous";image.decoding="async";
+ const fallbackTimer=setTimeout(()=>{if(!baseEarthImage)status.textContent="LOADING SATELLITE SURFACE…";},5000);
+ image.onload=()=>{clearTimeout(fallbackTimer);baseEarthImage=image;paintEarth();status.textContent="SATELLITE SURFACE · VECTOR COUNTRIES READY";};
+ image.onerror=()=>{clearTimeout(fallbackTimer);status.textContent="VECTOR EARTH · SATELLITE TEXTURE UNAVAILABLE";};
  image.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_atmos_2048.jpg";
 }
 const bumpCanvas=document.createElement("canvas");bumpCanvas.width=mapCanvas.width;bumpCanvas.height=mapCanvas.height;
@@ -195,6 +196,12 @@ function hitCountry(event){
  const lon=(Math.atan2(local.z,-local.x)*180/Math.PI+180+360)%360-180;
  return features.find(f=>contains(f,lon,lat))||null;
 }
+window.addEventListener("storage",event=>{
+ if(event.key!=="my-world-atlas:v1")return;
+ readSavedPlaces();
+ if(features.length){paintEarth();rebuildCountryLines();renderCities();}
+ status.textContent="ATLAS SYNCED · "+cities.length+" SAVED PLACES";
+});
 function toggleCountry(feature){
  const name=countryName(feature);if(!name||name==="Unknown")return;
  const i=visitedCountries.indexOf(name);if(i>=0)visitedCountries.splice(i,1);else visitedCountries.push(name);
