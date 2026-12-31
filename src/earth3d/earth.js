@@ -83,9 +83,24 @@ function makeCloudTexture(){
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
  texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.ClampToEdgeWrapping;return texture;
 }
-const cloudTexture=makeCloudTexture();
-const cloudLayer=new THREE.Mesh(new THREE.SphereGeometry(1.012,segments,Math.floor(segments*.72)),new THREE.MeshPhongMaterial({map:cloudTexture,transparent:true,opacity:.32,depthWrite:false,blending:THREE.NormalBlending}));
+let cloudTexture=makeCloudTexture();
+const cloudMaterial=new THREE.MeshPhongMaterial({map:cloudTexture,transparent:true,opacity:.34,depthWrite:false,blending:THREE.NormalBlending});
+const cloudLayer=new THREE.Mesh(new THREE.SphereGeometry(1.012,segments,Math.floor(segments*.72)),cloudMaterial);
 root.add(cloudLayer);
+// Replace the procedural fallback with the pinned global cloud atlas when available.
+const cloudImage=new Image();cloudImage.crossOrigin="anonymous";cloudImage.decoding="async";
+cloudImage.onload=()=>{
+ const satelliteClouds=new THREE.Texture(cloudImage);
+ satelliteClouds.colorSpace=THREE.SRGBColorSpace;
+ satelliteClouds.wrapS=THREE.RepeatWrapping;satelliteClouds.wrapT=THREE.ClampToEdgeWrapping;
+ satelliteClouds.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ satelliteClouds.needsUpdate=true;
+ const previous=cloudMaterial.map;cloudMaterial.map=satelliteClouds;cloudMaterial.opacity=.46;cloudMaterial.needsUpdate=true;
+ if(previous&&previous!==satelliteClouds)previous.dispose();
+ status.textContent="SATELLITE EARTH · CLOUD SYSTEM ONLINE";
+};
+cloudImage.onerror=()=>{status.textContent="SATELLITE EARTH · PROCEDURAL CLOUD FALLBACK";};
+cloudImage.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_clouds_1024.png";
 
 const countryLines=new THREE.Group();root.add(countryLines);
 const visitedLines=new THREE.Group();root.add(visitedLines);
