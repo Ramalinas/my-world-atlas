@@ -118,9 +118,16 @@ function rebuildCountryLines(){
  for(const f of features){
   const isVisited=visitedCountries.includes(countryName(f));
   for(const ring of polygonRings(f)){
-   const pts=ring.map(([lon,lat])=>surfacePoint(lon,lat,isVisited?1.012:1.009));
-   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),isVisited?lineVisited:lineBase);
-   (isVisited?visitedLines:countryLines).add(line);
+   // Natural Earth rings can cross the +/-180° meridian. Split those edges
+   // so Three.js never draws a false straight line across the visible globe.
+   let segment=[];
+   const flush=()=>{if(segment.length>1){const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(segment),isVisited?lineVisited:lineBase);(isVisited?visitedLines:countryLines).add(line);}segment=[];};
+   for(let i=0;i<ring.length;i++){
+    const [lon,lat]=ring[i],prev=ring[i-1];
+    if(prev&&Math.abs(lon-prev[0])>180)flush();
+    segment.push(surfacePoint(lon,lat,isVisited?1.012:1.009));
+   }
+   flush();
   }
  }
 }
