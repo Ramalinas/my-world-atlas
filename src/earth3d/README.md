@@ -10,7 +10,7 @@ Open `earth-lab.html` through a static server or a GitHub Pages preview.
 
 - Custom Three.js sphere and directional sunlight.
 - Vector-derived land surface and country boundary geometry from Natural Earth GeoJSON.
-- Procedural cloud veil and atmospheric rim shader.
+- Seamless multi-octave procedural cloud systems and atmospheric rim shader.
 - Warm city lights visible on the night side.
 - Tap/click a country to toggle its visited state.
 - Reads saved cities and wishlist entries from the existing `my-world-atlas:v1` localStorage record when hosted on the same origin.
@@ -18,7 +18,7 @@ Open `earth-lab.html` through a static server or a GitHub Pages preview.
 
 ## Not yet complete
 
-This is not yet a replacement for the main atlas. Country selection, saved-city integration, lighting, texture alignment, and mobile performance still need real-device testing. High-resolution geography, accurate cloud/weather data, richer terrain, and polished city glow effects are later milestones.
+This is not yet a replacement for the main atlas. Country selection, saved-city integration, lighting, texture alignment, and mobile performance still need real-device testing. High-resolution geography, real satellite cloud/weather data, elevation-backed terrain, and polished city glow effects are later milestones.
 
 ## Validation
 
