@@ -81,7 +81,7 @@ root.add(twilightLayer);
 
 const atmosphereMaterial=new THREE.ShaderMaterial({
  vertexShader:`varying vec3 vNormal;varying vec3 vView;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vNormal=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
- fragmentShader:`varying vec3 vNormal;varying vec3 vView;void main(){float facing=max(dot(normalize(vNormal),normalize(vView)),0.0);float rim=pow(1.0-facing,4.2);float alpha=smoothstep(0.02,0.92,rim)*0.24;gl_FragColor=vec4(0.20,0.48,0.82,alpha);}`,
+ fragmentShader:`varying vec3 vNormal;varying vec3 vView;void main(){float facing=max(dot(normalize(vNormal),normalize(vView)),0.0);float rim=pow(1.0-facing,4.2);float alpha=smoothstep(0.02,0.92,rim)*0.16;gl_FragColor=vec4(0.20,0.48,0.82,alpha);}`,
  blending:THREE.AdditiveBlending,side:THREE.BackSide,transparent:true,depthWrite:false
 });
 root.add(new THREE.Mesh(new THREE.SphereGeometry(1.018,segments,Math.floor(segments*.72)),atmosphereMaterial));
@@ -127,7 +127,7 @@ cloudImage.onload=()=>{
  satelliteClouds.wrapS=THREE.RepeatWrapping;satelliteClouds.wrapT=THREE.ClampToEdgeWrapping;
  satelliteClouds.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  satelliteClouds.needsUpdate=true;
- const previous=cloudMaterial.map;cloudMaterial.map=satelliteClouds;cloudMaterial.opacity=.46;cloudMaterial.needsUpdate=true;
+ const previous=cloudMaterial.map;cloudMaterial.map=satelliteClouds;cloudMaterial.opacity=.30;cloudMaterial.needsUpdate=true;
  if(previous&&previous!==satelliteClouds)previous.dispose();
  status.textContent="SATELLITE EARTH · CLOUD SYSTEM ONLINE";
 };
@@ -168,7 +168,7 @@ nightLightsImage.onload=()=>{
 };
 nightLightsImage.onerror=()=>{status.textContent="SATELLITE EARTH · CITY LIGHT LANDMARKS FALLBACK";};
 nightLightsImage.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_lights_2048.png";
-const lineBase=new THREE.LineBasicMaterial({color:0x62849a,transparent:true,opacity:.32});
+const lineBase=new THREE.LineBasicMaterial({color:0x62849a,transparent:true,opacity:.18});
 const lineVisited=new THREE.LineBasicMaterial({color:0x54ffd2,transparent:true,opacity:.98});
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 let features=[],visitedCountries=[],cities=[],dragging=false,moved=false,lastX=0,lastY=0,vx=0,vy=0,zoom=4.2,lastTap=0;
@@ -190,7 +190,7 @@ function paintEarth(){
  mapCtx.lineJoin="round";mapCtx.lineWidth=.8;
  for(const f of features){
   const name=countryName(f),visited=visitedCountries.includes(name);
-  mapCtx.fillStyle=baseEarthImage?(visited?"rgba(30,255,190,.22)":"rgba(85,160,135,.10)"):(visited?"#2d6d64":"#456b62");
+  mapCtx.fillStyle=baseEarthImage?(visited?"rgba(30,255,190,.20)":"rgba(85,160,135,.035)"):(visited?"#2d6d64":"#456b62");
   mapCtx.strokeStyle=visited?"rgba(82,255,207,.96)":"rgba(150,190,183,.27)";
   const polys=f.geometry.type==="Polygon"?[f.geometry.coordinates]:f.geometry.coordinates;
   for(const poly of polys){mapCtx.beginPath();for(const ring of poly)ring.forEach(([lon,lat],i)=>{const x=(lon+180)/360*mapCanvas.width,y=(90-lat)/180*mapCanvas.height;i?mapCtx.lineTo(x,y):mapCtx.moveTo(x,y)});mapCtx.closePath();mapCtx.fill("evenodd");mapCtx.stroke();}
