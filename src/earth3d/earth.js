@@ -129,11 +129,11 @@ function paintEarth(){
   const px=(i/4)%bumpCanvas.width,py=Math.floor((i/4)/bumpCanvas.width);
   // Synthetic multi-scale relief is restricted to land; it is a visual cue,
   // not a substitute for a measured elevation model.
-  const land=THREE.MathUtils.smoothstep(d[i+1]-d[i],8,34);
+  const land=THREE.MathUtils.smoothstep(d[i+1]-d[i+2],-2,12);
   const broad=Math.sin(px*.018+Math.sin(py*.013)*2.1)*Math.cos(py*.021+px*.004);
   const ridges=Math.sin(px*.071+Math.sin(py*.047)*1.8)*Math.cos(py*.063-px*.019);
   const fine=Math.sin(px*.19+py*.11)*Math.cos(py*.17-px*.08);
-  const oceanFloor=THREE.MathUtils.smoothstep(d[i+2]-d[i],4,24);
+  const oceanFloor=1-land;
   const height=land*(118+broad*30+ridges*17+fine*7)+oceanFloor*12;
   const h=THREE.MathUtils.clamp(height,0,255);
   d[i]=d[i+1]=d[i+2]=h;d[i+3]=255;
