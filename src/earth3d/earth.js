@@ -51,6 +51,16 @@ mapTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
 const earthMaterial=new THREE.MeshPhongMaterial({map:mapTexture,bumpMap:bumpTexture,bumpScale:.018,specular:0x263e58,shininess:28});
 const earth=new THREE.Mesh(geometry,earthMaterial);root.add(earth);
 
+// Narrow warm twilight band at the day/night boundary, following the live sun vector.
+const twilightMaterial=new THREE.ShaderMaterial({
+ transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ uniforms:{sunDirection:{value:new THREE.Vector3()}},
+ vertexShader:`varying vec3 vWorldNormal;void main(){vWorldNormal=normalize(mat3(modelMatrix)*normal);vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`uniform vec3 sunDirection;varying vec3 vWorldNormal;void main(){float facing=dot(normalize(vWorldNormal),normalize(sunDirection));float band=exp(-pow((facing+0.035)/0.075,2.0));float alpha=band*0.19;if(alpha<0.008)discard;gl_FragColor=vec4(1.0,0.34,0.12,alpha);}`
+});
+const twilightLayer=new THREE.Mesh(new THREE.SphereGeometry(1.002,segments,Math.floor(segments*.72)),twilightMaterial);
+root.add(twilightLayer);
+
 const atmosphereMaterial=new THREE.ShaderMaterial({
  vertexShader:`varying vec3 vNormal;varying vec3 vView;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vNormal=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
  fragmentShader:`varying vec3 vNormal;varying vec3 vView;void main(){float rim=pow(1.0-max(dot(normalize(vNormal),normalize(vView)),0.0),3.1);gl_FragColor=vec4(0.20,0.58,1.0,rim*.72);}`,
@@ -284,6 +294,7 @@ function animate(time){
  const inverse=root.quaternion.clone().invert();
  nightMaterial.uniforms.sunDirection.value.copy(sun.position).normalize().applyQuaternion(inverse);
  nightLightsMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
+ twilightMaterial.uniforms.sunDirection.value.copy(sun.position).normalize();
  cloudLayer.rotation.y+=dt*.004;
  if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}
  if(++frame%2===0){const pulse=1+Math.sin(time*.002)*.07;for(const child of cityLayer.children){if(child.isSprite)child.scale.setScalar((child.userData.baseScale||.14)*pulse);}renderer.render(scene,camera);}
