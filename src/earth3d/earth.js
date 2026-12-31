@@ -58,6 +58,13 @@ root.add(cloudLayer);
 const countryLines=new THREE.Group();root.add(countryLines);
 const visitedLines=new THREE.Group();root.add(visitedLines);
 const cityLayer=new THREE.Group();root.add(cityLayer);
+const nightCityLayer=new THREE.Group();root.add(nightCityLayer);
+const majorCities=[[-74.0,40.7],[ -0.12,51.5],[2.35,48.86],[14.42,50.08],[10.0,56.0],[28.97,41.01],[49.87,40.41],[55.27,25.2],[77.2,28.6],[116.4,39.9],[121.47,31.23],[139.69,35.68],[126.98,37.56],[103.82,1.35],[100.5,13.75],[151.2,-33.87],[144.96,-37.81],[18.42,-33.92],[31.24,30.04],[3.38,6.52],[-46.63,-23.55],[-58.38,-34.6],[-99.13,19.43],[-118.24,34.05],[-122.42,37.77],[-87.63,41.88],[-79.38,43.65],[-3.7,40.42],[12.5,41.9],[37.62,55.75],[30.52,50.45],[24.94,60.17],[18.06,59.33],[4.9,52.37],[8.68,50.11],[13.4,52.52],[23.73,37.98],[29.92,31.2],[72.88,19.07],[90.41,23.81],[106.85,-6.2],[114.17,22.3],[121.56,25.03],[18.06,-34.0],[28.05,-26.2]];
+const nightPositions=majorCities.map(([lon,lat])=>surfacePoint(lon,lat,1.006));
+const nightGeometry=new THREE.BufferGeometry().setFromPoints(nightPositions);
+nightGeometry.setAttribute("normal",new THREE.Float32BufferAttribute(nightPositions.flatMap(p=>p.clone().normalize().toArray()),3));
+const nightMaterial=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{sunDirection:{value:new THREE.Vector3(-.6,.35,.72)}},vertexShader:`uniform vec3 sunDirection;varying float vNight;void main(){vec3 n=normalize(normal);vNight=1.0-smoothstep(-0.20,0.16,dot(n,normalize(sunDirection)));vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=4.0;}`,fragmentShader:`varying float vNight;void main(){vec2 p=gl_PointCoord-vec2(.5);float d=length(p);if(d>.5)discard;float glow=exp(-d*9.0);float a=vNight*glow*.9;gl_FragColor=vec4(1.0,.62,.28,a);}`});
+nightCityLayer.add(new THREE.Points(nightGeometry,nightMaterial));
 const lineBase=new THREE.LineBasicMaterial({color:0x62849a,transparent:true,opacity:.32});
 const lineVisited=new THREE.LineBasicMaterial({color:0x54ffd2,transparent:true,opacity:.98});
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
@@ -91,8 +98,9 @@ function paintEarth(){
  for(let i=0;i<1800;i++){const x=(i*7919)%mapCanvas.width,y=(i*3571)%mapCanvas.height;mapCtx.fillStyle=i%2?"#8bb4c9":"#020b18";mapCtx.fillRect(x,y,1+(i%3),1);}
  mapCtx.globalAlpha=1;mapTexture.needsUpdate=true;
 }
+function clearGroup(group){for(const child of group.children){child.geometry?.dispose();}group.clear();}
 function rebuildCountryLines(){
- countryLines.clear();visitedLines.clear();
+ clearGroup(countryLines);clearGroup(visitedLines);
  for(const f of features){
   const isVisited=visitedCountries.includes(countryName(f));
   for(const ring of polygonRings(f)){
@@ -159,7 +167,7 @@ function releasePointer(e){pointers.delete(e.pointerId);if(!pointers.size)draggi
 renderer.domElement.addEventListener("pointerup",e=>{if(!moved&&pointers.size===1){const f=hitCountry(e);if(f)toggleCountry(f);}releasePointer(e);});
 renderer.domElement.addEventListener("pointercancel",releasePointer);
 renderer.domElement.addEventListener("wheel",e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.003,2.1,7);camera.position.z=zoom;},{passive:true});
-let frame=0;function animate(){requestAnimationFrame(animate);cloudLayer.rotation.y+=.00008;if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}if(++frame%2===0)renderer.render(scene,camera);}
+let frame=0;function animate(){requestAnimationFrame(animate);const inverse=root.quaternion.clone().invert();nightMaterial.uniforms.sunDirection.value.copy(sun.position).normalize().applyQuaternion(inverse);cloudLayer.rotation.y+=.00008;if(!dragging){root.rotation.y+=vx;root.rotation.x=THREE.MathUtils.clamp(root.rotation.x+vy,-1.25,1.25);vx*=.94;vy*=.94;}if(++frame%2===0)renderer.render(scene,camera);}
 requestAnimationFrame(animate);
 document.querySelector("#reset").addEventListener("click",()=>{root.rotation.set(0,0,0);zoom=4.2;camera.position.z=zoom;vx=vy=0;});
 window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.8));});
