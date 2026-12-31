@@ -27,7 +27,7 @@ mapCanvas.width=2048;mapCanvas.height=1024;
 const mapCtx=mapCanvas.getContext("2d",{alpha:false});
 const mapTexture=new THREE.CanvasTexture(mapCanvas);
 mapTexture.colorSpace=THREE.SRGBColorSpace;
-let baseEarthImage=null,baseBumpImage=null,baseNormalImage=null;
+let baseEarthImage=null,baseBumpImage=null,baseNormalImage=null,baseSpecularImage=null;
 function loadSatelliteBase(){
  const image=new Image();image.crossOrigin="anonymous";image.decoding="async";
  const fallbackTimer=setTimeout(()=>{if(!baseEarthImage)status.textContent="LOADING SATELLITE SURFACE…";},5000);
@@ -42,6 +42,10 @@ function loadSatelliteBase(){
  normal.onload=()=>{baseNormalImage=normal;const texture=new THREE.Texture(normal);texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());texture.needsUpdate=true;earthMaterial.normalMap=texture;earthMaterial.normalScale.set(.48,.48);earthMaterial.needsUpdate=true;status.textContent="SATELLITE EARTH · NORMAL RELIEF READY";};
  normal.onerror=()=>{status.textContent="SATELLITE EARTH · BUMP RELIEF FALLBACK";};
  normal.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_normal_2048.jpg";
+ const specular=new Image();specular.crossOrigin="anonymous";specular.decoding="async";
+ specular.onload=()=>{baseSpecularImage=specular;const texture=new THREE.Texture(specular);texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());texture.needsUpdate=true;earthMaterial.specularMap=texture;earthMaterial.specular.setHex(0x526d85);earthMaterial.shininess=42;earthMaterial.needsUpdate=true;status.textContent="SATELLITE EARTH · OCEAN REFLECTION MAP READY";};
+ specular.onerror=()=>{status.textContent="SATELLITE EARTH · STANDARD OCEAN REFLECTION";};
+ specular.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_specular_2048.jpg";
 }
 const bumpCanvas=document.createElement("canvas");bumpCanvas.width=mapCanvas.width;bumpCanvas.height=mapCanvas.height;
 const bumpCtx=bumpCanvas.getContext("2d",{willReadFrequently:true});
