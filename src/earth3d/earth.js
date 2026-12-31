@@ -21,13 +21,27 @@ sun.position.set(-4,2.4,5);scene.add(sun);
 const R=1,segments=isMobile?112:192;
 const geometry=new THREE.SphereGeometry(R,segments,Math.floor(segments*.72));
 
+// Downsample satellite maps before GPU upload on phones to limit texture memory.
+const textureEdge=isMobile?1024:2048;
+const textureAnisotropy=Math.min(isMobile?2:6,renderer.capabilities.getMaxAnisotropy());
+function makeImageTexture(image,colorSpace=THREE.SRGBColorSpace){
+ const scale=Math.min(1,textureEdge/Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height));
+ const canvas=document.createElement("canvas");
+ canvas.width=Math.max(1,Math.round((image.naturalWidth||image.width)*scale));
+ canvas.height=Math.max(1,Math.round((image.naturalHeight||image.height)*scale));
+ const ctx=canvas.getContext("2d");ctx.drawImage(image,0,0,canvas.width,canvas.height);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=colorSpace;
+ texture.anisotropy=textureAnisotropy;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;
+ return texture;
+}
+
 /* Vector-derived Earth surface: land and coastlines are painted from country geometry. */
 const mapCanvas=document.createElement("canvas");
 mapCanvas.width=2048;mapCanvas.height=1024;
 const mapCtx=mapCanvas.getContext("2d",{alpha:false});
 const mapTexture=new THREE.CanvasTexture(mapCanvas);
 mapTexture.colorSpace=THREE.SRGBColorSpace;
-let baseEarthImage=null,baseBumpImage=null,baseNormalImage=null,baseSpecularImage=null;
+let baseEarthImage=null,baseBumpImage=null;
 function loadSatelliteBase(){
  const image=new Image();image.crossOrigin="anonymous";image.decoding="async";
  const fallbackTimer=setTimeout(()=>{if(!baseEarthImage)status.textContent="LOADING SATELLITE SURFACE…";},5000);
@@ -39,11 +53,11 @@ function loadSatelliteBase(){
  bump.onerror=()=>{status.textContent="SATELLITE SURFACE · PROCEDURAL RELIEF FALLBACK";};
  bump.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_bump_roughness_clouds_4096.jpg";
  const normal=new Image();normal.crossOrigin="anonymous";normal.decoding="async";
- normal.onload=()=>{baseNormalImage=normal;const texture=new THREE.Texture(normal);texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());texture.needsUpdate=true;earthMaterial.normalMap=texture;earthMaterial.normalScale.set(.48,.48);earthMaterial.needsUpdate=true;status.textContent="SATELLITE EARTH · NORMAL RELIEF READY";};
+ normal.onload=()=>{const texture=makeImageTexture(normal,THREE.NoColorSpace);earthMaterial.normalMap=texture;earthMaterial.normalScale.set(.48,.48);earthMaterial.needsUpdate=true;status.textContent="SATELLITE EARTH · NORMAL RELIEF READY";};
  normal.onerror=()=>{status.textContent="SATELLITE EARTH · BUMP RELIEF FALLBACK";};
  normal.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_normal_2048.jpg";
  const specular=new Image();specular.crossOrigin="anonymous";specular.decoding="async";
- specular.onload=()=>{baseSpecularImage=specular;const texture=new THREE.Texture(specular);texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());texture.needsUpdate=true;earthMaterial.specularMap=texture;earthMaterial.specular.setHex(0x526d85);earthMaterial.shininess=42;earthMaterial.needsUpdate=true;status.textContent="SATELLITE EARTH · OCEAN REFLECTION MAP READY";};
+ specular.onload=()=>{const texture=makeImageTexture(specular,THREE.NoColorSpace);earthMaterial.specularMap=texture;earthMaterial.specular.setHex(0x526d85);earthMaterial.shininess=42;earthMaterial.needsUpdate=true;status.textContent="SATELLITE EARTH · OCEAN REFLECTION MAP READY";};
  specular.onerror=()=>{status.textContent="SATELLITE EARTH · STANDARD OCEAN REFLECTION";};
  specular.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_specular_2048.jpg";
 }
@@ -148,8 +162,7 @@ const nightLightsLayer=new THREE.Mesh(new THREE.SphereGeometry(1.004,segments,Ma
 root.add(nightLightsLayer);
 const nightLightsImage=new Image();nightLightsImage.crossOrigin="anonymous";nightLightsImage.decoding="async";
 nightLightsImage.onload=()=>{
- const texture=new THREE.Texture(nightLightsImage);texture.colorSpace=THREE.SRGBColorSpace;
- texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());texture.needsUpdate=true;
+ const texture=makeImageTexture(nightLightsImage);
  nightLightsMaterial.uniforms.nightMap.value=texture;nightLightsMaterial.needsUpdate=true;
  status.textContent="SATELLITE EARTH · GLOBAL NIGHT LIGHTS ONLINE";
 };
@@ -188,7 +201,7 @@ function paintEarth(){
  mapCtx.globalAlpha=1;mapTexture.needsUpdate=true;
  // Prefer a pinned global relief texture; retain a lightweight fallback if it fails.
  if(baseBumpImage){
-  bumpCtx.drawImage(baseBumpImage,0,0,bumpCanvas.width,bumpCanvas.height);
+  bumpCtx.drawImage(baseBumpImage,0,0,bumpCanvas.width,bumpCanvas.height);baseBumpImage=null;
  }else{
   bumpCtx.drawImage(mapCanvas,0,0);
   const pixels=bumpCtx.getImageData(0,0,bumpCanvas.width,bumpCanvas.height),d=pixels.data;
