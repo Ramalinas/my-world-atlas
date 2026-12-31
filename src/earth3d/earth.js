@@ -27,13 +27,17 @@ mapCanvas.width=2048;mapCanvas.height=1024;
 const mapCtx=mapCanvas.getContext("2d",{alpha:false});
 const mapTexture=new THREE.CanvasTexture(mapCanvas);
 mapTexture.colorSpace=THREE.SRGBColorSpace;
-let baseEarthImage=null;
+let baseEarthImage=null,baseBumpImage=null;
 function loadSatelliteBase(){
  const image=new Image();image.crossOrigin="anonymous";image.decoding="async";
  const fallbackTimer=setTimeout(()=>{if(!baseEarthImage)status.textContent="LOADING SATELLITE SURFACE…";},5000);
  image.onload=()=>{clearTimeout(fallbackTimer);baseEarthImage=image;paintEarth();status.textContent="SATELLITE SURFACE · VECTOR COUNTRIES READY";};
  image.onerror=()=>{clearTimeout(fallbackTimer);status.textContent="VECTOR EARTH · SATELLITE TEXTURE UNAVAILABLE";};
  image.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_atmos_2048.jpg";
+ const bump=new Image();bump.crossOrigin="anonymous";bump.decoding="async";
+ bump.onload=()=>{baseBumpImage=bump;paintEarth();status.textContent="SATELLITE SURFACE · REAL RELIEF MAP READY";};
+ bump.onerror=()=>{status.textContent="SATELLITE SURFACE · PROCEDURAL RELIEF FALLBACK";};
+ bump.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_bump_roughness_clouds_4096.jpg";
 }
 const bumpCanvas=document.createElement("canvas");bumpCanvas.width=mapCanvas.width;bumpCanvas.height=mapCanvas.height;
 const bumpCtx=bumpCanvas.getContext("2d",{willReadFrequently:true});
@@ -129,23 +133,24 @@ function paintEarth(){
  mapCtx.globalAlpha=.08;
  for(let i=0;i<1800;i++){const x=(i*7919)%mapCanvas.width,y=(i*3571)%mapCanvas.height;mapCtx.fillStyle=i%2?"#8bb4c9":"#020b18";mapCtx.fillRect(x,y,1+(i%3),1);}
  mapCtx.globalAlpha=1;mapTexture.needsUpdate=true;
- // A restrained procedural height cue gives the terminator and sunlight more depth.
- bumpCtx.drawImage(mapCanvas,0,0);
- const pixels=bumpCtx.getImageData(0,0,bumpCanvas.width,bumpCanvas.height),d=pixels.data;
- for(let i=0;i<d.length;i+=4){
-  const px=(i/4)%bumpCanvas.width,py=Math.floor((i/4)/bumpCanvas.width);
-  // Synthetic multi-scale relief is restricted to land; it is a visual cue,
-  // not a substitute for a measured elevation model.
-  const land=THREE.MathUtils.smoothstep(d[i+1]-d[i+2],-2,12);
-  const broad=Math.sin(px*.018+Math.sin(py*.013)*2.1)*Math.cos(py*.021+px*.004);
-  const ridges=Math.sin(px*.071+Math.sin(py*.047)*1.8)*Math.cos(py*.063-px*.019);
-  const fine=Math.sin(px*.19+py*.11)*Math.cos(py*.17-px*.08);
-  const oceanFloor=1-land;
-  const height=land*(118+broad*30+ridges*17+fine*7)+oceanFloor*12;
-  const h=THREE.MathUtils.clamp(height,0,255);
-  d[i]=d[i+1]=d[i+2]=h;d[i+3]=255;
+ // Prefer a pinned global relief texture; retain a lightweight fallback if it fails.
+ if(baseBumpImage){
+  bumpCtx.drawImage(baseBumpImage,0,0,bumpCanvas.width,bumpCanvas.height);
+ }else{
+  bumpCtx.drawImage(mapCanvas,0,0);
+  const pixels=bumpCtx.getImageData(0,0,bumpCanvas.width,bumpCanvas.height),d=pixels.data;
+  for(let i=0;i<d.length;i+=4){
+   const px=(i/4)%bumpCanvas.width,py=Math.floor((i/4)/bumpCanvas.width);
+   const land=THREE.MathUtils.smoothstep(d[i+1]-d[i+2],-2,12);
+   const broad=Math.sin(px*.018+Math.sin(py*.013)*2.1)*Math.cos(py*.021+px*.004);
+   const ridges=Math.sin(px*.071+Math.sin(py*.047)*1.8)*Math.cos(py*.063-px*.019);
+   const fine=Math.sin(px*.19+py*.11)*Math.cos(py*.17-px*.08);
+   const height=land*(118+broad*30+ridges*17+fine*7)+(1-land)*12;
+   const h=THREE.MathUtils.clamp(height,0,255);d[i]=d[i+1]=d[i+2]=h;d[i+3]=255;
+  }
+  bumpCtx.putImageData(pixels,0,0);
  }
- bumpCtx.putImageData(pixels,0,0);bumpTexture.needsUpdate=true;
+ bumpTexture.needsUpdate=true;
 }
 function clearGroup(group){for(const child of group.children){child.geometry?.dispose();}group.clear();}
 function rebuildCountryLines(){
