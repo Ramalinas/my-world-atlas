@@ -24,6 +24,8 @@ jobs:
           grep -q 'earth_bump_roughness_clouds_4096.jpg' src/earth3d/earth.js
           grep -q 'earth_clouds_1024.png' src/earth3d/earth.js
           grep -q 'earth_lights_2048.png' src/earth3d/earth.js
+          grep -q 'earth_normal_2048.jpg' src/earth3d/earth.js
+          grep -q 'earthMaterial.normalMap' src/earth3d/earth.js
           grep -q 'nightLightsMaterial' src/earth3d/earth.js
           grep -q 'nightLightsLayer' src/earth3d/earth.js
           grep -q 'SATELLITE EARTH · PROCEDURAL CLOUD FALLBACK' src/earth3d/earth.js
