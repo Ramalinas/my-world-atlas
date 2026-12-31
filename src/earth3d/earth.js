@@ -47,7 +47,7 @@ function loadSatelliteBase(){
  const fallbackTimer=setTimeout(()=>{if(!baseEarthImage)status.textContent="LOADING SATELLITE SURFACE…";},5000);
  image.onload=()=>{clearTimeout(fallbackTimer);baseEarthImage=image;paintEarth();status.textContent="SATELLITE SURFACE · VECTOR COUNTRIES READY";};
  image.onerror=()=>{clearTimeout(fallbackTimer);status.textContent="VECTOR EARTH · SATELLITE TEXTURE UNAVAILABLE";};
- image.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_atmos_2048.jpg";
+ image.src="https://raw.githubusercontent.com/mrdoob/three.js/a4b7d83da139eb98d1db64a93deef319751abfc4/examples/textures/planets/earth_day_4096.jpg";
  const bump=new Image();bump.crossOrigin="anonymous";bump.decoding="async";
  bump.onload=()=>{baseBumpImage=bump;paintEarth();status.textContent="SATELLITE SURFACE · REAL RELIEF MAP READY";};
  bump.onerror=()=>{status.textContent="SATELLITE SURFACE · PROCEDURAL RELIEF FALLBACK";};
